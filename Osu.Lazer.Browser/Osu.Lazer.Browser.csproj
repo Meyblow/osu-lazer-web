@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <BrowserLazerBuild>true</BrowserLazerBuild>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <WasmBuildNative Condition="'$(RealmWasmArchiveDirectory)' == ''">false</WasmBuildNative>
+    <WasmBuildNative Condition="'$(RealmWasmArchiveDirectory)' != ''">true</WasmBuildNative>
+    <TrimMode>partial</TrimMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../osu-lazer/osu.Game/osu.Game.csproj" />
+    <ProjectReference Include="../osu-lazer/osu.Game.Rulesets.Osu/osu.Game.Rulesets.Osu.csproj" />
+    <ProjectReference Include="../osu-lazer/osu.Game.Rulesets.Taiko/osu.Game.Rulesets.Taiko.csproj" />
+    <ProjectReference Include="../osu-lazer/osu.Game.Rulesets.Catch/osu.Game.Rulesets.Catch.csproj" />
+    <ProjectReference Include="../osu-lazer/osu.Game.Rulesets.Mania/osu.Game.Rulesets.Mania.csproj" />
+    <Compile Include="../SampleGame.Browser/WebGlInterop.cs;../SampleGame.Browser/WebAudioInterop.cs;../SampleGame.Browser/BrowserFileSnapshot.cs" LinkBase="BrowserPlatform" />
+    <StaticWebAssetFingerprintPattern Include="JS" Pattern="*.js" Expression="#[.{fingerprint}]!" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RealmWasmArchiveDirectory)' != ''">
+    <NativeFileReference Include="$(MSBuildProjectDirectory)/Native/browser-difficulty-math.c" />
+    <NativeFileReference Include="$(RealmWasmArchiveDirectory)/**/*.a" Exclude="$(RealmWasmArchiveDirectory)/**/librealm-wrappers.a" />
+  </ItemGroup>
+  <Target Name="TrackBrowserInteropSignatures" BeforeTargets="_WasmCompileNativeSourceFiles"
+          Condition="'$(_WasmInterpToNativeTablePath)' != ''">
+    <!-- The installed SDK tracks icall headers for runtime.c but omits its generated m2n include. -->
+    <ItemGroup>
+      <_WasmRuntimePackSrcFile Update="@(_WasmRuntimePackSrcFile)" Condition="'%(_WasmRuntimePackSrcFile.Filename)' == 'runtime'">
+        <Dependencies>%(_WasmRuntimePackSrcFile.Dependencies);$(_WasmInterpToNativeTablePath)</Dependencies>
+      </_WasmRuntimePackSrcFile>
+    </ItemGroup>
+  </Target>
+  <Target Name="SelectBrowserGameAotAssemblies" BeforeTargets="_WasmAotCompileApp"
+          Condition="'$(RunAOTCompilation)' == 'true' and '$(BrowserGameSelectiveAot)' == 'true'">
+    <!-- Keep the cold assemblies, asset pack and desktop-only wrappers interpreted.
+         This diagnostic focuses on the local Standard update/draw hot path. -->
+    <ItemGroup>
+      <_BrowserGameInterpret Include="@(_WasmAssembliesInternal)" />
+      <_BrowserGameInterpret Remove="@(_WasmAssembliesInternal->WithMetadataValue('Filename', 'System.Private.CoreLib'))"
+                             Condition="'$(BrowserGameAotLean)' != 'true' or '$(BrowserGameAotLeanCore)' == 'true'" />
+      <_BrowserGameInterpret Remove="@(_WasmAssembliesInternal->WithMetadataValue('Filename', 'osu.Framework'))" />
+      <_BrowserGameInterpret Remove="@(_WasmAssembliesInternal->WithMetadataValue('Filename', 'osu.Game'))"
+                             Condition="'$(BrowserGameAotLean)' != 'true'" />
+      <_BrowserGameInterpret Remove="@(_WasmAssembliesInternal->WithMetadataValue('Filename', 'osu.Game.Rulesets.Osu'))" />
+      <_AOT_InternalForceInterpretAssemblies Include="@(_BrowserGameInterpret)" />
+    </ItemGroup>
+    <Message Text="Browser game selective AOT: @(_BrowserGameInterpret->Count()) assemblies left in the interpreter." Importance="high" />
+  </Target>
+</Project>

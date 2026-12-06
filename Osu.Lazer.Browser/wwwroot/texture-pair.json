@@ -1,0 +1,728 @@
+{
+  "texture2d": {
+    "vertex": "#version 300 es\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    mat4 g_ProjMatrix;\n    mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    float g_CornerRadius;\n    float g_CornerExponent;\n    vec4 g_MaskingRect;\n    float g_BorderThickness;\n    mediump mat4 g_BorderColour;\n    mediump float g_MaskingBlendRange;\n    mediump float g_AlphaExponent;\n    vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _21;\n\nlayout(location = 0) in vec2 m_Position;\nout vec2 vdspv_fsin0;\nout mediump vec4 vdspv_fsin1;\nlayout(location = 1) in mediump vec4 m_Colour;\nout vec2 vdspv_fsin2;\nlayout(location = 2) in vec2 m_TexCoord;\nout vec4 vdspv_fsin3;\nlayout(location = 3) in vec4 m_TexRect;\nout mediump vec2 vdspv_fsin4;\nlayout(location = 4) in mediump vec2 m_BlendRange;\nlayout(location = 5) in float m_BackbufferDrawDepth;\n\nvoid osu_vertex_main()\n{\n    vec3 maskingPos = _21.g_ToMaskingSpace * vec3(m_Position, 1.0);\n    vdspv_fsin0 = maskingPos.xy / vec2(maskingPos.z);\n    vdspv_fsin1 = m_Colour;\n    vdspv_fsin2 = m_TexCoord;\n    vdspv_fsin3 = m_TexRect;\n    vdspv_fsin4 = m_BlendRange;\n    gl_Position = _21.g_ProjMatrix * vec4(m_Position, 1.0, 1.0);\n    if (_21.g_BackbufferDraw != 0u)\n    {\n        gl_Position.z = m_BackbufferDrawDepth;\n    }\n}\n\nvoid main()\n{\n    osu_vertex_main();\n    if (_21.g_IsDepthRangeZeroToOne != 0u)\n    {\n        gl_Position.z = (gl_Position.z / 2.0) \u002B 0.5;\n    }\n    bool _106 = !(_21.g_BackbufferDraw != 0u);\n    bool _114;\n    if (_106)\n    {\n        _114 = !(_21.g_IsUvOriginTopLeft != 0u);\n    }\n    else\n    {\n        _114 = _106;\n    }\n    bool requiresFramebufferInvert = _114;\n    if ((_21.g_IsClipSpaceYInverted != 0u) || requiresFramebufferInvert)\n    {\n        gl_Position.y = -gl_Position.y;\n    }\n}\n\n",
+    "fragment": "#version 300 es\nprecision mediump float;\nprecision highp int;\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    highp mat4 g_ProjMatrix;\n    highp mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    highp float g_CornerRadius;\n    highp float g_CornerExponent;\n    highp vec4 g_MaskingRect;\n    highp float g_BorderThickness;\n    mat4 g_BorderColour;\n    float g_MaskingBlendRange;\n    float g_AlphaExponent;\n    highp vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    highp float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _119;\n\nuniform mediump sampler2D m_Texture;\n\nin highp vec2 vdspv_fsin0;\nin vec4 vdspv_fsin3;\nin vec2 vdspv_fsin4;\nin vec4 vdspv_fsin1;\nin vec2 vdspv_fsin2;\nlayout(location = 0) out highp vec4 o_Colour;\n\nhighp float wrap(highp float coord, int mode, highp float rangeMin, highp float rangeMax)\n{\n    if (mode == 1)\n    {\n        return clamp(coord, rangeMin, rangeMax);\n    }\n    else\n    {\n        if (mode == 3)\n        {\n            return mod(coord - rangeMin, rangeMax - rangeMin) \u002B rangeMin;\n        }\n    }\n    return coord;\n}\n\nhighp vec2 wrap(highp vec2 texCoord, highp vec4 texRect)\n{\n    highp float param = texCoord.x;\n    int param_1 = _119.g_WrapModeS;\n    highp float param_2 = texRect.x;\n    highp float param_3 = texRect.z;\n    highp float param_4 = texCoord.y;\n    int param_5 = _119.g_WrapModeT;\n    highp float param_6 = texRect.y;\n    highp float param_7 = texRect.w;\n    return vec2(wrap(param, param_1, param_2, param_3), wrap(param_4, param_5, param_6, param_7));\n}\n\nhighp vec4 wrappedSampler(highp vec2 wrappedCoord, highp vec4 texRect, highp float lodBias, highp sampler2D SPIRV_Cross_CombinedwrapTexturewrapSampler)\n{\n    bool _581 = _119.g_WrapModeS == 2;\n    bool _598;\n    if (_581)\n    {\n        bool _588 = wrappedCoord.x \u003C texRect.x;\n        bool _597;\n        if (!_588)\n        {\n            _597 = wrappedCoord.x \u003E texRect.z;\n        }\n        else\n        {\n            _597 = _588;\n        }\n        _598 = _597;\n    }\n    else\n    {\n        _598 = _581;\n    }\n    bool _622;\n    if (!_598)\n    {\n        bool _604 = _119.g_WrapModeT == 2;\n        bool _621;\n        if (_604)\n        {\n            bool _611 = wrappedCoord.y \u003C texRect.y;\n            bool _620;\n            if (!_611)\n            {\n                _620 = wrappedCoord.y \u003E texRect.w;\n            }\n            else\n            {\n                _620 = _611;\n            }\n            _621 = _620;\n        }\n        else\n        {\n            _621 = _604;\n        }\n        _622 = _621;\n    }\n    else\n    {\n        _622 = _598;\n    }\n    if (_622)\n    {\n        return vec4(0.0);\n    }\n    return texture(SPIRV_Cross_CombinedwrapTexturewrapSampler, wrappedCoord, lodBias);\n}\n\nhighp float distanceFromRoundedRect(highp vec2 offset, highp float radius)\n{\n    highp vec2 maskingPosition = vdspv_fsin0 \u002B offset;\n    highp vec2 topLeftOffset = _119.g_MaskingRect.xy - maskingPosition;\n    highp vec2 bottomRightOffset = maskingPosition - _119.g_MaskingRect.zw;\n    highp vec2 distanceFromShrunkRect = max(bottomRightOffset \u002B vec2(radius), topLeftOffset \u002B vec2(radius));\n    highp float maxDist = max(distanceFromShrunkRect.x, distanceFromShrunkRect.y);\n    if (maxDist \u003C= 0.0)\n    {\n        return maxDist;\n    }\n    else\n    {\n        distanceFromShrunkRect = max(vec2(0.0), distanceFromShrunkRect);\n        return pow(pow(distanceFromShrunkRect.x, _119.g_CornerExponent) \u002B pow(distanceFromShrunkRect.y, _119.g_CornerExponent), 1.0 / _119.g_CornerExponent);\n    }\n}\n\nhighp float distanceFromDrawingRect(vec2 texCoord)\n{\n    highp vec2 topLeftOffset = vdspv_fsin3.xy - texCoord;\n    highp float _192;\n    if (vdspv_fsin4.x \u003E 0.0)\n    {\n        _192 = topLeftOffset.x / vdspv_fsin4.x;\n    }\n    else\n    {\n        _192 = 0.0;\n    }\n    highp float _205;\n    if (vdspv_fsin4.y \u003E 0.0)\n    {\n        _205 = topLeftOffset.y / vdspv_fsin4.y;\n    }\n    else\n    {\n        _205 = 0.0;\n    }\n    topLeftOffset = vec2(_192, _205);\n    highp vec2 bottomRightOffset = texCoord - vdspv_fsin3.zw;\n    highp float _224;\n    if (vdspv_fsin4.x \u003E 0.0)\n    {\n        _224 = bottomRightOffset.x / vdspv_fsin4.x;\n    }\n    else\n    {\n        _224 = 0.0;\n    }\n    highp float _237;\n    if (vdspv_fsin4.y \u003E 0.0)\n    {\n        _237 = bottomRightOffset.y / vdspv_fsin4.y;\n    }\n    else\n    {\n        _237 = 0.0;\n    }\n    bottomRightOffset = vec2(_224, _237);\n    highp vec2 xyDistance = max(topLeftOffset, bottomRightOffset);\n    return max(xyDistance.x, xyDistance.y);\n}\n\nvec4 getBorderColour()\n{\n    highp vec2 relativeTexCoord = vdspv_fsin0 / (_119.g_MaskingRect.zw - _119.g_MaskingRect.xy);\n    vec4 top = mix(_119.g_BorderColour[0], _119.g_BorderColour[2], vec4(relativeTexCoord.x));\n    vec4 bottom = mix(_119.g_BorderColour[1], _119.g_BorderColour[3], vec4(relativeTexCoord.x));\n    vec4 _298 = mix(top, bottom, vec4(relativeTexCoord.y));\n    return _298;\n}\n\nvec4 blend(vec4 src, vec4 dst)\n{\n    float finalAlpha = src.w \u002B (dst.w * (1.0 - src.w));\n    if (finalAlpha == 0.0)\n    {\n        return vec4(0.0);\n    }\n    return vec4(((src.xyz * src.w) \u002B ((dst.xyz * dst.w) * (1.0 - src.w))) / vec3(finalAlpha), finalAlpha);\n}\n\nvec4 getRoundedColor(vec4 texel, vec2 texCoord)\n{\n    bool _307 = !(_119.g_IsMasking != 0u);\n    bool _314;\n    if (_307)\n    {\n        _314 = all(equal(vdspv_fsin4, vec2(0.0)));\n    }\n    else\n    {\n        _314 = _307;\n    }\n    if (_314)\n    {\n        return vdspv_fsin1 * texel;\n    }\n    highp vec2 param = vec2(0.0);\n    highp float param_1 = _119.g_CornerRadius;\n    highp float dist = distanceFromRoundedRect(param, param_1);\n    float alphaFactor = 1.0;\n    if (_119.g_DiscardInner != 0u)\n    {\n        bool _342 = all(equal(_119.g_EdgeOffset, vec2(0.0)));\n        bool _351;\n        if (_342)\n        {\n            _351 = _119.g_InnerCornerRadius == _119.g_CornerRadius;\n        }\n        else\n        {\n            _351 = _342;\n        }\n        highp float _352;\n        if (_351)\n        {\n            _352 = dist;\n        }\n        else\n        {\n            highp vec2 param_2 = _119.g_EdgeOffset;\n            highp float param_3 = _119.g_InnerCornerRadius;\n            _352 = distanceFromRoundedRect(param_2, param_3);\n        }\n        highp float innerDist = _352;\n        highp float innerBlendFactor = ((_119.g_InnerCornerRadius - _119.g_MaskingBlendRange) - innerDist) / vdspv_fsin4.x;\n        if (innerBlendFactor \u003E 1.0)\n        {\n            return vec4(0.0);\n        }\n        alphaFactor = pow(min(1.0 - innerBlendFactor, 1.0), 1.0 / _119.g_AlphaExponent);\n    }\n    dist /= _119.g_MaskingBlendRange;\n    highp float _398;\n    if (_119.g_CornerRadius \u003C= 0.0)\n    {\n        _398 = _119.g_MaskingBlendRange;\n    }\n    else\n    {\n        _398 = max(0.0, _119.g_MaskingBlendRange - _119.g_CornerRadius);\n    }\n    highp float radiusCorrection = _398;\n    highp float fadeStart = (_119.g_CornerRadius \u002B radiusCorrection) / _119.g_MaskingBlendRange;\n    alphaFactor *= min(fadeStart - dist, 1.0);\n    bool _427 = vdspv_fsin4.x \u003E 0.0;\n    bool _434;\n    if (!_427)\n    {\n        _434 = vdspv_fsin4.y \u003E 0.0;\n    }\n    else\n    {\n        _434 = _427;\n    }\n    if (_434)\n    {\n        vec2 param_4 = texCoord;\n        alphaFactor *= clamp(1.0 - distanceFromDrawingRect(param_4), 0.0, 1.0);\n    }\n    if (alphaFactor \u003C= 0.0)\n    {\n        return vec4(0.0);\n    }\n    alphaFactor = pow(alphaFactor, _119.g_AlphaExponent);\n    highp float borderStart = (1.0 \u002B fadeStart) - _119.g_BorderThickness;\n    float colourWeight = min(borderStart - dist, 1.0);\n    vec4 contentColour = vdspv_fsin1 * texel;\n    if (colourWeight == 1.0)\n    {\n        return vec4(contentColour.xyz, contentColour.w * alphaFactor);\n    }\n    vec4 borderColour = getBorderColour();\n    if (colourWeight \u003C= 0.0)\n    {\n        return vec4(borderColour.xyz, borderColour.w * alphaFactor);\n    }\n    contentColour.w *= alphaFactor;\n    borderColour.w *= (1.0 - colourWeight);\n    vec4 param_5 = borderColour;\n    vec4 param_6 = contentColour;\n    return blend(param_5, param_6);\n}\n\nvoid main()\n{\n    highp vec2 param = vdspv_fsin2;\n    highp vec4 param_1 = vdspv_fsin3;\n    highp vec2 wrappedCoord = wrap(param, param_1);\n    highp vec2 param_2 = wrappedCoord;\n    highp vec4 param_3 = vdspv_fsin3;\n    highp float param_4 = -0.89999997615814208984375;\n    vec4 param_5 = wrappedSampler(param_2, param_3, param_4, m_Texture);\n    vec2 param_6 = wrappedCoord;\n    o_Colour = getRoundedColor(param_5, param_6);\n}\n\n",
+    "layout": {
+      "VertexElements": [
+        {
+          "Name": "m_Position",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_Colour",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexCoord",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexRect",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_BlendRange",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_BackbufferDrawDepth",
+          "Semantic": 2,
+          "Format": 0,
+          "Offset": 0
+        }
+      ],
+      "ResourceLayouts": [
+        {
+          "Elements": [
+            {
+              "Name": "g_GlobalUniforms",
+              "Kind": 0,
+              "Stages": 17,
+              "Options": 0
+            }
+          ]
+        },
+        {
+          "Elements": [
+            {
+              "Name": "m_Texture",
+              "Kind": 3,
+              "Stages": 16,
+              "Options": 0
+            },
+            {
+              "Name": "m_Sampler",
+              "Kind": 5,
+              "Stages": 16,
+              "Options": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "blur": {
+    "vertex": "#version 300 es\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    mat4 g_ProjMatrix;\n    mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    float g_CornerRadius;\n    float g_CornerExponent;\n    vec4 g_MaskingRect;\n    float g_BorderThickness;\n    mediump mat4 g_BorderColour;\n    mediump float g_MaskingBlendRange;\n    mediump float g_AlphaExponent;\n    vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _21;\n\nlayout(location = 0) in vec2 m_Position;\nout vec2 vdspv_fsin0;\nout mediump vec4 vdspv_fsin1;\nlayout(location = 1) in mediump vec4 m_Colour;\nout vec2 vdspv_fsin2;\nlayout(location = 2) in vec2 m_TexCoord;\nout vec4 vdspv_fsin3;\nlayout(location = 3) in vec4 m_TexRect;\nout mediump vec2 vdspv_fsin4;\nlayout(location = 4) in mediump vec2 m_BlendRange;\nlayout(location = 5) in float m_BackbufferDrawDepth;\n\nvoid osu_vertex_main()\n{\n    vec3 maskingPos = _21.g_ToMaskingSpace * vec3(m_Position, 1.0);\n    vdspv_fsin0 = maskingPos.xy / vec2(maskingPos.z);\n    vdspv_fsin1 = m_Colour;\n    vdspv_fsin2 = m_TexCoord;\n    vdspv_fsin3 = m_TexRect;\n    vdspv_fsin4 = m_BlendRange;\n    gl_Position = _21.g_ProjMatrix * vec4(m_Position, 1.0, 1.0);\n    if (_21.g_BackbufferDraw != 0u)\n    {\n        gl_Position.z = m_BackbufferDrawDepth;\n    }\n}\n\nvoid main()\n{\n    osu_vertex_main();\n    if (_21.g_IsDepthRangeZeroToOne != 0u)\n    {\n        gl_Position.z = (gl_Position.z / 2.0) \u002B 0.5;\n    }\n    bool _106 = !(_21.g_BackbufferDraw != 0u);\n    bool _114;\n    if (_106)\n    {\n        _114 = !(_21.g_IsUvOriginTopLeft != 0u);\n    }\n    else\n    {\n        _114 = _106;\n    }\n    bool requiresFramebufferInvert = _114;\n    if ((_21.g_IsClipSpaceYInverted != 0u) || requiresFramebufferInvert)\n    {\n        gl_Position.y = -gl_Position.y;\n    }\n}\n\n",
+    "fragment": "#version 300 es\nprecision mediump float;\nprecision highp int;\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    highp mat4 g_ProjMatrix;\n    highp mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    highp float g_CornerRadius;\n    highp float g_CornerExponent;\n    highp vec4 g_MaskingRect;\n    highp float g_BorderThickness;\n    mat4 g_BorderColour;\n    float g_MaskingBlendRange;\n    float g_AlphaExponent;\n    highp vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    highp float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _139;\n\nlayout(std140) uniform m_BlurParameters\n{\n    vec2 g_TexSize;\n    int g_Radius;\n    float g_Sigma;\n    highp vec2 g_BlurDirection;\n} _163;\n\nuniform mediump sampler2D m_Texture;\n\nlayout(location = 0) out highp vec4 o_Colour;\nin vec2 vdspv_fsin2;\n\nfloat computeGauss(float x, float sigma)\n{\n    return (0.3989399969577789306640625 * exp((((-0.5) * x) * x) / (sigma * sigma))) / sigma;\n}\n\nvec4 blur(int radius, highp vec2 direction, vec2 texCoord, vec2 texSize, float sigma)\n{\n    float param = 0.0;\n    float param_1 = sigma;\n    float factor = computeGauss(param, param_1);\n    vec4 sum = texture(m_Texture, texCoord) * factor;\n    float totalFactor = factor;\n    for (int i = 2; i \u003C= 200; i \u002B= 2)\n    {\n        float x = float(i) - 0.5;\n        float param_2 = x;\n        float param_3 = sigma;\n        factor = computeGauss(param_2, param_3) * 2.0;\n        totalFactor \u002B= (2.0 * factor);\n        sum \u002B= (texture(m_Texture, texCoord \u002B ((direction * x) / texSize)) * factor);\n        sum \u002B= (texture(m_Texture, texCoord - ((direction * x) / texSize)) * factor);\n        if (i \u003E= radius)\n        {\n            break;\n        }\n    }\n    highp float one = float((_139.g_BackbufferDraw != 0u) ? 0 : 1);\n    vec4 _155 = (sum / vec4(totalFactor)) * one;\n    return _155;\n}\n\nvoid main()\n{\n    int param = _163.g_Radius;\n    highp vec2 param_1 = _163.g_BlurDirection;\n    vec2 param_2 = vdspv_fsin2;\n    vec2 param_3 = _163.g_TexSize;\n    float param_4 = _163.g_Sigma;\n    o_Colour = blur(param, param_1, param_2, param_3, param_4);\n}\n\n",
+    "layout": {
+      "VertexElements": [
+        {
+          "Name": "m_Position",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_Colour",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexCoord",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexRect",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_BlendRange",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_BackbufferDrawDepth",
+          "Semantic": 2,
+          "Format": 0,
+          "Offset": 0
+        }
+      ],
+      "ResourceLayouts": [
+        {
+          "Elements": [
+            {
+              "Name": "g_GlobalUniforms",
+              "Kind": 0,
+              "Stages": 17,
+              "Options": 0
+            }
+          ]
+        },
+        {
+          "Elements": [
+            {
+              "Name": "m_BlurParameters",
+              "Kind": 0,
+              "Stages": 16,
+              "Options": 0
+            }
+          ]
+        },
+        {
+          "Elements": [
+            {
+              "Name": "m_Texture",
+              "Kind": 3,
+              "Stages": 16,
+              "Options": 0
+            },
+            {
+              "Name": "m_Sampler",
+              "Kind": 5,
+              "Stages": 16,
+              "Options": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "grayscale": {
+    "vertex": "#version 300 es\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    mat4 g_ProjMatrix;\n    mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    float g_CornerRadius;\n    float g_CornerExponent;\n    vec4 g_MaskingRect;\n    float g_BorderThickness;\n    mediump mat4 g_BorderColour;\n    mediump float g_MaskingBlendRange;\n    mediump float g_AlphaExponent;\n    vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _21;\n\nlayout(location = 0) in vec2 m_Position;\nout vec2 vdspv_fsin0;\nout mediump vec4 vdspv_fsin1;\nlayout(location = 1) in mediump vec4 m_Colour;\nout vec2 vdspv_fsin2;\nlayout(location = 2) in vec2 m_TexCoord;\nout vec4 vdspv_fsin3;\nlayout(location = 3) in vec4 m_TexRect;\nout mediump vec2 vdspv_fsin4;\nlayout(location = 4) in mediump vec2 m_BlendRange;\nlayout(location = 5) in float m_BackbufferDrawDepth;\n\nvoid osu_vertex_main()\n{\n    vec3 maskingPos = _21.g_ToMaskingSpace * vec3(m_Position, 1.0);\n    vdspv_fsin0 = maskingPos.xy / vec2(maskingPos.z);\n    vdspv_fsin1 = m_Colour;\n    vdspv_fsin2 = m_TexCoord;\n    vdspv_fsin3 = m_TexRect;\n    vdspv_fsin4 = m_BlendRange;\n    gl_Position = _21.g_ProjMatrix * vec4(m_Position, 1.0, 1.0);\n    if (_21.g_BackbufferDraw != 0u)\n    {\n        gl_Position.z = m_BackbufferDrawDepth;\n    }\n}\n\nvoid main()\n{\n    osu_vertex_main();\n    if (_21.g_IsDepthRangeZeroToOne != 0u)\n    {\n        gl_Position.z = (gl_Position.z / 2.0) \u002B 0.5;\n    }\n    bool _106 = !(_21.g_BackbufferDraw != 0u);\n    bool _114;\n    if (_106)\n    {\n        _114 = !(_21.g_IsUvOriginTopLeft != 0u);\n    }\n    else\n    {\n        _114 = _106;\n    }\n    bool requiresFramebufferInvert = _114;\n    if ((_21.g_IsClipSpaceYInverted != 0u) || requiresFramebufferInvert)\n    {\n        gl_Position.y = -gl_Position.y;\n    }\n}\n\n",
+    "fragment": "#version 300 es\nprecision mediump float;\nprecision highp int;\n\nlayout(std140) uniform m_GrayscaleParameters\n{\n    float g_Strength;\n} _44;\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    highp mat4 g_ProjMatrix;\n    highp mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    highp float g_CornerRadius;\n    highp float g_CornerExponent;\n    highp vec4 g_MaskingRect;\n    highp float g_BorderThickness;\n    mat4 g_BorderColour;\n    float g_MaskingBlendRange;\n    float g_AlphaExponent;\n    highp vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    highp float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _67;\n\nuniform mediump sampler2D m_Texture;\n\nin vec2 vdspv_fsin2;\nlayout(location = 0) out highp vec4 o_Colour;\n\nvoid main()\n{\n    highp vec4 colour = texture(m_Texture, vdspv_fsin2);\n    highp float gray = dot(colour.xyz, vec3(0.2989999949932098388671875, 0.58700001239776611328125, 0.114000000059604644775390625));\n    highp vec3 blend = mix(colour.xyz, vec3(gray), vec3(_44.g_Strength));\n    o_Colour = vec4(blend, colour.w);\n}\n\n",
+    "layout": {
+      "VertexElements": [
+        {
+          "Name": "m_Position",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_Colour",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexCoord",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexRect",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_BlendRange",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_BackbufferDrawDepth",
+          "Semantic": 2,
+          "Format": 0,
+          "Offset": 0
+        }
+      ],
+      "ResourceLayouts": [
+        {
+          "Elements": [
+            {
+              "Name": "g_GlobalUniforms",
+              "Kind": 0,
+              "Stages": 17,
+              "Options": 0
+            }
+          ]
+        },
+        {
+          "Elements": [
+            {
+              "Name": "m_GrayscaleParameters",
+              "Kind": 0,
+              "Stages": 16,
+              "Options": 0
+            }
+          ]
+        },
+        {
+          "Elements": [
+            {
+              "Name": "m_Texture",
+              "Kind": 3,
+              "Stages": 16,
+              "Options": 0
+            },
+            {
+              "Name": "m_Sampler",
+              "Kind": 5,
+              "Stages": 16,
+              "Options": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "logo-animation": {
+    "vertex": "#version 300 es\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    mat4 g_ProjMatrix;\n    mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    float g_CornerRadius;\n    float g_CornerExponent;\n    vec4 g_MaskingRect;\n    float g_BorderThickness;\n    mediump mat4 g_BorderColour;\n    mediump float g_MaskingBlendRange;\n    mediump float g_AlphaExponent;\n    vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _35;\n\nout mediump vec4 vdspv_fsin0;\nlayout(location = 1) in mediump vec4 m_Colour;\nout vec2 vdspv_fsin1;\nlayout(location = 2) in vec2 m_TexCoord;\nlayout(location = 0) in vec2 m_Position;\n\nvoid osu_vertex_main()\n{\n    vdspv_fsin0 = m_Colour;\n    vdspv_fsin1 = m_TexCoord;\n    gl_Position = _35.g_ProjMatrix * vec4(m_Position, 1.0, 1.0);\n}\n\nvoid main()\n{\n    osu_vertex_main();\n    if (_35.g_IsDepthRangeZeroToOne != 0u)\n    {\n        gl_Position.z = (gl_Position.z / 2.0) \u002B 0.5;\n    }\n    bool _72 = !(_35.g_BackbufferDraw != 0u);\n    bool _80;\n    if (_72)\n    {\n        _80 = !(_35.g_IsUvOriginTopLeft != 0u);\n    }\n    else\n    {\n        _80 = _72;\n    }\n    bool requiresFramebufferInvert = _80;\n    if ((_35.g_IsClipSpaceYInverted != 0u) || requiresFramebufferInvert)\n    {\n        gl_Position.y = -gl_Position.y;\n    }\n}\n\n",
+    "fragment": "#version 300 es\nprecision mediump float;\nprecision highp int;\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    highp mat4 g_ProjMatrix;\n    highp mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    highp float g_CornerRadius;\n    highp float g_CornerExponent;\n    highp vec4 g_MaskingRect;\n    highp float g_BorderThickness;\n    mat4 g_BorderColour;\n    float g_MaskingBlendRange;\n    float g_AlphaExponent;\n    highp vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    highp float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _19;\n\nlayout(std140) uniform m_AnimationData\n{\n    float progress;\n} _61;\n\nuniform mediump sampler2D m_Texture;\n\nin vec2 vdspv_fsin1;\nlayout(location = 0) out highp vec4 o_Colour;\nin vec4 vdspv_fsin0;\n\nvoid main()\n{\n    highp float one = float(int(_19.g_BackbufferDraw != 0u));\n    highp vec4 texel = texture(m_Texture, vdspv_fsin1, -0.89999997615814208984375) * one;\n    highp float current = texel.x;\n    highp float alpha = texel.y;\n    highp vec4 _66;\n    if (current \u003C _61.progress)\n    {\n        _66 = vec4(vdspv_fsin0.xyz, vdspv_fsin0.w * alpha);\n    }\n    else\n    {\n        _66 = vec4(0.0);\n    }\n    o_Colour = _66;\n}\n\n",
+    "layout": {
+      "VertexElements": [
+        {
+          "Name": "m_Position",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_Colour",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexCoord",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        }
+      ],
+      "ResourceLayouts": [
+        {
+          "Elements": [
+            {
+              "Name": "g_GlobalUniforms",
+              "Kind": 0,
+              "Stages": 17,
+              "Options": 0
+            }
+          ]
+        },
+        {
+          "Elements": [
+            {
+              "Name": "m_Texture",
+              "Kind": 3,
+              "Stages": 16,
+              "Options": 0
+            },
+            {
+              "Name": "m_Sampler",
+              "Kind": 5,
+              "Stages": 16,
+              "Options": 0
+            }
+          ]
+        },
+        {
+          "Elements": [
+            {
+              "Name": "m_AnimationData",
+              "Kind": 0,
+              "Stages": 16,
+              "Options": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "triangle-border": {
+    "vertex": "#version 300 es\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    mat4 g_ProjMatrix;\n    mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    float g_CornerRadius;\n    float g_CornerExponent;\n    vec4 g_MaskingRect;\n    float g_BorderThickness;\n    mediump mat4 g_BorderColour;\n    mediump float g_MaskingBlendRange;\n    mediump float g_AlphaExponent;\n    vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _21;\n\nlayout(location = 0) in vec2 m_Position;\nout vec2 vdspv_fsin0;\nout mediump vec4 vdspv_fsin1;\nlayout(location = 1) in mediump vec4 m_Colour;\nout vec2 vdspv_fsin2;\nlayout(location = 2) in vec2 m_TexCoord;\nout vec4 vdspv_fsin3;\nlayout(location = 3) in vec4 m_TexRect;\nout mediump vec2 vdspv_fsin4;\nlayout(location = 4) in mediump vec2 m_BlendRange;\nlayout(location = 5) in float m_BackbufferDrawDepth;\n\nvoid osu_vertex_main()\n{\n    vec3 maskingPos = _21.g_ToMaskingSpace * vec3(m_Position, 1.0);\n    vdspv_fsin0 = maskingPos.xy / vec2(maskingPos.z);\n    vdspv_fsin1 = m_Colour;\n    vdspv_fsin2 = m_TexCoord;\n    vdspv_fsin3 = m_TexRect;\n    vdspv_fsin4 = m_BlendRange;\n    gl_Position = _21.g_ProjMatrix * vec4(m_Position, 1.0, 1.0);\n    if (_21.g_BackbufferDraw != 0u)\n    {\n        gl_Position.z = m_BackbufferDrawDepth;\n    }\n}\n\nvoid main()\n{\n    osu_vertex_main();\n    if (_21.g_IsDepthRangeZeroToOne != 0u)\n    {\n        gl_Position.z = (gl_Position.z / 2.0) \u002B 0.5;\n    }\n    bool _106 = !(_21.g_BackbufferDraw != 0u);\n    bool _114;\n    if (_106)\n    {\n        _114 = !(_21.g_IsUvOriginTopLeft != 0u);\n    }\n    else\n    {\n        _114 = _106;\n    }\n    bool requiresFramebufferInvert = _114;\n    if ((_21.g_IsClipSpaceYInverted != 0u) || requiresFramebufferInvert)\n    {\n        gl_Position.y = -gl_Position.y;\n    }\n}\n\n",
+    "fragment": "#version 300 es\nprecision mediump float;\nprecision highp int;\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    highp mat4 g_ProjMatrix;\n    highp mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    highp float g_CornerRadius;\n    highp float g_CornerExponent;\n    highp vec4 g_MaskingRect;\n    highp float g_BorderThickness;\n    mat4 g_BorderColour;\n    float g_MaskingBlendRange;\n    float g_AlphaExponent;\n    highp vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    highp float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _97;\n\nlayout(std140) uniform m_BorderData\n{\n    float thickness;\n    highp float texelSize;\n} _556;\n\nin highp vec2 vdspv_fsin0;\nin highp vec4 vdspv_fsin3;\nin vec2 vdspv_fsin4;\nin vec4 vdspv_fsin1;\nin highp vec2 vdspv_fsin2;\nlayout(location = 0) out highp vec4 o_Colour;\n\nhighp float dstToSideLine(highp vec2 pixelPos)\n{\n    highp vec2 r = vec2(pixelPos.x, pixelPos.y - 1.0);\n    return abs((0.447200000286102294921875 * r.y) - ((-0.89440000057220458984375) * r.x));\n}\n\nhighp float distanceFromRoundedRect(highp vec2 offset, highp float radius)\n{\n    highp vec2 maskingPosition = vdspv_fsin0 \u002B offset;\n    highp vec2 topLeftOffset = _97.g_MaskingRect.xy - maskingPosition;\n    highp vec2 bottomRightOffset = maskingPosition - _97.g_MaskingRect.zw;\n    highp vec2 distanceFromShrunkRect = max(bottomRightOffset \u002B vec2(radius), topLeftOffset \u002B vec2(radius));\n    highp float maxDist = max(distanceFromShrunkRect.x, distanceFromShrunkRect.y);\n    if (maxDist \u003C= 0.0)\n    {\n        return maxDist;\n    }\n    else\n    {\n        distanceFromShrunkRect = max(vec2(0.0), distanceFromShrunkRect);\n        return pow(pow(distanceFromShrunkRect.x, _97.g_CornerExponent) \u002B pow(distanceFromShrunkRect.y, _97.g_CornerExponent), 1.0 / _97.g_CornerExponent);\n    }\n}\n\nhighp float distanceFromDrawingRect(vec2 texCoord)\n{\n    highp vec2 topLeftOffset = vdspv_fsin3.xy - texCoord;\n    highp float _170;\n    if (vdspv_fsin4.x \u003E 0.0)\n    {\n        _170 = topLeftOffset.x / vdspv_fsin4.x;\n    }\n    else\n    {\n        _170 = 0.0;\n    }\n    highp float _183;\n    if (vdspv_fsin4.y \u003E 0.0)\n    {\n        _183 = topLeftOffset.y / vdspv_fsin4.y;\n    }\n    else\n    {\n        _183 = 0.0;\n    }\n    topLeftOffset = vec2(_170, _183);\n    highp vec2 bottomRightOffset = texCoord - vdspv_fsin3.zw;\n    highp float _202;\n    if (vdspv_fsin4.x \u003E 0.0)\n    {\n        _202 = bottomRightOffset.x / vdspv_fsin4.x;\n    }\n    else\n    {\n        _202 = 0.0;\n    }\n    highp float _215;\n    if (vdspv_fsin4.y \u003E 0.0)\n    {\n        _215 = bottomRightOffset.y / vdspv_fsin4.y;\n    }\n    else\n    {\n        _215 = 0.0;\n    }\n    bottomRightOffset = vec2(_202, _215);\n    highp vec2 xyDistance = max(topLeftOffset, bottomRightOffset);\n    return max(xyDistance.x, xyDistance.y);\n}\n\nvec4 getBorderColour()\n{\n    highp vec2 relativeTexCoord = vdspv_fsin0 / (_97.g_MaskingRect.zw - _97.g_MaskingRect.xy);\n    vec4 top = mix(_97.g_BorderColour[0], _97.g_BorderColour[2], vec4(relativeTexCoord.x));\n    vec4 bottom = mix(_97.g_BorderColour[1], _97.g_BorderColour[3], vec4(relativeTexCoord.x));\n    vec4 _276 = mix(top, bottom, vec4(relativeTexCoord.y));\n    return _276;\n}\n\nvec4 blend(vec4 src, vec4 dst)\n{\n    float finalAlpha = src.w \u002B (dst.w * (1.0 - src.w));\n    if (finalAlpha == 0.0)\n    {\n        return vec4(0.0);\n    }\n    return vec4(((src.xyz * src.w) \u002B ((dst.xyz * dst.w) * (1.0 - src.w))) / vec3(finalAlpha), finalAlpha);\n}\n\nvec4 getRoundedColor(vec4 texel, vec2 texCoord)\n{\n    bool _285 = !(_97.g_IsMasking != 0u);\n    bool _292;\n    if (_285)\n    {\n        _292 = all(equal(vdspv_fsin4, vec2(0.0)));\n    }\n    else\n    {\n        _292 = _285;\n    }\n    if (_292)\n    {\n        return vdspv_fsin1 * texel;\n    }\n    highp vec2 param = vec2(0.0);\n    highp float param_1 = _97.g_CornerRadius;\n    highp float dist = distanceFromRoundedRect(param, param_1);\n    float alphaFactor = 1.0;\n    if (_97.g_DiscardInner != 0u)\n    {\n        bool _320 = all(equal(_97.g_EdgeOffset, vec2(0.0)));\n        bool _329;\n        if (_320)\n        {\n            _329 = _97.g_InnerCornerRadius == _97.g_CornerRadius;\n        }\n        else\n        {\n            _329 = _320;\n        }\n        highp float _330;\n        if (_329)\n        {\n            _330 = dist;\n        }\n        else\n        {\n            highp vec2 param_2 = _97.g_EdgeOffset;\n            highp float param_3 = _97.g_InnerCornerRadius;\n            _330 = distanceFromRoundedRect(param_2, param_3);\n        }\n        highp float innerDist = _330;\n        highp float innerBlendFactor = ((_97.g_InnerCornerRadius - _97.g_MaskingBlendRange) - innerDist) / vdspv_fsin4.x;\n        if (innerBlendFactor \u003E 1.0)\n        {\n            return vec4(0.0);\n        }\n        alphaFactor = pow(min(1.0 - innerBlendFactor, 1.0), 1.0 / _97.g_AlphaExponent);\n    }\n    dist /= _97.g_MaskingBlendRange;\n    highp float _376;\n    if (_97.g_CornerRadius \u003C= 0.0)\n    {\n        _376 = _97.g_MaskingBlendRange;\n    }\n    else\n    {\n        _376 = max(0.0, _97.g_MaskingBlendRange - _97.g_CornerRadius);\n    }\n    highp float radiusCorrection = _376;\n    highp float fadeStart = (_97.g_CornerRadius \u002B radiusCorrection) / _97.g_MaskingBlendRange;\n    alphaFactor *= min(fadeStart - dist, 1.0);\n    bool _405 = vdspv_fsin4.x \u003E 0.0;\n    bool _412;\n    if (!_405)\n    {\n        _412 = vdspv_fsin4.y \u003E 0.0;\n    }\n    else\n    {\n        _412 = _405;\n    }\n    if (_412)\n    {\n        vec2 param_4 = texCoord;\n        alphaFactor *= clamp(1.0 - distanceFromDrawingRect(param_4), 0.0, 1.0);\n    }\n    if (alphaFactor \u003C= 0.0)\n    {\n        return vec4(0.0);\n    }\n    alphaFactor = pow(alphaFactor, _97.g_AlphaExponent);\n    highp float borderStart = (1.0 \u002B fadeStart) - _97.g_BorderThickness;\n    float colourWeight = min(borderStart - dist, 1.0);\n    vec4 contentColour = vdspv_fsin1 * texel;\n    if (colourWeight == 1.0)\n    {\n        return vec4(contentColour.xyz, contentColour.w * alphaFactor);\n    }\n    vec4 borderColour = getBorderColour();\n    if (colourWeight \u003C= 0.0)\n    {\n        return vec4(borderColour.xyz, borderColour.w * alphaFactor);\n    }\n    contentColour.w *= alphaFactor;\n    borderColour.w *= (1.0 - colourWeight);\n    vec4 param_5 = borderColour;\n    vec4 param_6 = contentColour;\n    return blend(param_5, param_6);\n}\n\nvoid main()\n{\n    highp vec2 pixelPos = vdspv_fsin2 / (vdspv_fsin3.zw - vdspv_fsin3.xy);\n    pixelPos.x = 0.5 - abs(pixelPos.x - 0.5);\n    if (pixelPos.y \u003C (1.0 - (2.0 * pixelPos.x)))\n    {\n        o_Colour = vec4(0.0);\n        return;\n    }\n    highp vec2 param = pixelPos;\n    highp float dst = min(1.0 - pixelPos.y, dstToSideLine(param));\n    float alpha = 0.0;\n    if (_556.texelSize == 0.0)\n    {\n        alpha = step(dst, _556.thickness);\n    }\n    else\n    {\n        highp float _571;\n        if (dst \u003C _556.texelSize)\n        {\n            _571 = smoothstep(0.0, _556.texelSize, dst);\n        }\n        else\n        {\n            _571 = smoothstep(_556.texelSize, 0.0, dst - _556.thickness);\n        }\n        alpha = _571;\n    }\n    vec4 param_1 = vec4(1.0);\n    vec2 param_2 = vdspv_fsin2;\n    vec4 col = getRoundedColor(param_1, param_2);\n    o_Colour = vec4(col.xyz, col.w * alpha);\n}\n\n",
+    "layout": {
+      "VertexElements": [
+        {
+          "Name": "m_Position",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_Colour",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexCoord",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexRect",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_BlendRange",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_BackbufferDrawDepth",
+          "Semantic": 2,
+          "Format": 0,
+          "Offset": 0
+        }
+      ],
+      "ResourceLayouts": [
+        {
+          "Elements": [
+            {
+              "Name": "g_GlobalUniforms",
+              "Kind": 0,
+              "Stages": 17,
+              "Options": 0
+            }
+          ]
+        },
+        {
+          "Elements": [
+            {
+              "Name": "m_BorderData",
+              "Kind": 0,
+              "Stages": 16,
+              "Options": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "argon-health": {
+    "vertex": "#version 300 es\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    mat4 g_ProjMatrix;\n    mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    float g_CornerRadius;\n    float g_CornerExponent;\n    vec4 g_MaskingRect;\n    float g_BorderThickness;\n    mediump mat4 g_BorderColour;\n    mediump float g_MaskingBlendRange;\n    mediump float g_AlphaExponent;\n    vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _21;\n\nlayout(location = 0) in vec2 m_Position;\nout vec2 vdspv_fsin0;\nout mediump vec4 vdspv_fsin1;\nlayout(location = 1) in mediump vec4 m_Colour;\nout vec2 vdspv_fsin2;\nlayout(location = 2) in vec2 m_TexCoord;\nout vec4 vdspv_fsin3;\nlayout(location = 3) in vec4 m_TexRect;\nout mediump vec2 vdspv_fsin4;\nlayout(location = 4) in mediump vec2 m_BlendRange;\nlayout(location = 5) in float m_BackbufferDrawDepth;\n\nvoid osu_vertex_main()\n{\n    vec3 maskingPos = _21.g_ToMaskingSpace * vec3(m_Position, 1.0);\n    vdspv_fsin0 = maskingPos.xy / vec2(maskingPos.z);\n    vdspv_fsin1 = m_Colour;\n    vdspv_fsin2 = m_TexCoord;\n    vdspv_fsin3 = m_TexRect;\n    vdspv_fsin4 = m_BlendRange;\n    gl_Position = _21.g_ProjMatrix * vec4(m_Position, 1.0, 1.0);\n    if (_21.g_BackbufferDraw != 0u)\n    {\n        gl_Position.z = m_BackbufferDrawDepth;\n    }\n}\n\nvoid main()\n{\n    osu_vertex_main();\n    if (_21.g_IsDepthRangeZeroToOne != 0u)\n    {\n        gl_Position.z = (gl_Position.z / 2.0) \u002B 0.5;\n    }\n    bool _106 = !(_21.g_BackbufferDraw != 0u);\n    bool _114;\n    if (_106)\n    {\n        _114 = !(_21.g_IsUvOriginTopLeft != 0u);\n    }\n    else\n    {\n        _114 = _106;\n    }\n    bool requiresFramebufferInvert = _114;\n    if ((_21.g_IsClipSpaceYInverted != 0u) || requiresFramebufferInvert)\n    {\n        gl_Position.y = -gl_Position.y;\n    }\n}\n\n",
+    "fragment": "#version 300 es\nprecision mediump float;\nprecision highp int;\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    highp mat4 g_ProjMatrix;\n    highp mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    highp float g_CornerRadius;\n    highp float g_CornerExponent;\n    highp vec4 g_MaskingRect;\n    highp float g_BorderThickness;\n    mat4 g_BorderColour;\n    float g_MaskingBlendRange;\n    float g_AlphaExponent;\n    highp vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    highp float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _169;\n\nlayout(std140) uniform m_ArgonBarPathParameters\n{\n    vec4 barColour;\n    vec4 glowColour;\n    vec2 size;\n    highp vec2 progressRange;\n    float pathRadius;\n    float glowPortion;\n} _1391;\n\nin highp vec2 vdspv_fsin0;\nin highp vec4 vdspv_fsin3;\nin vec2 vdspv_fsin4;\nin vec4 vdspv_fsin1;\nin highp vec2 vdspv_fsin2;\nlayout(location = 0) out highp vec4 o_Colour;\n\nhighp float dstToLine(highp vec2 start, highp vec2 end, highp vec2 pixelPos)\n{\n    highp float lineLength = distance(end, start);\n    if (lineLength \u003C 0.001000000047497451305389404296875)\n    {\n        return distance(pixelPos, start);\n    }\n    highp vec2 a = (end - start) / vec2(lineLength);\n    highp vec2 closest = (a * clamp(dot(a, pixelPos - start), 0.0, distance(end, start))) \u002B start;\n    return distance(closest, pixelPos);\n}\n\nhighp float dstToTopLine(inout highp vec2 progressRange, vec2 p1, vec2 arc1Start, highp float progressArc1Start, vec2 pixelAbsolutePos)\n{\n    if (progressRange.x \u003E progressArc1Start)\n    {\n        return 1000.0;\n    }\n    if (progressArc1Start \u003C 0.001000000047497451305389404296875)\n    {\n        highp float _700 = distance(pixelAbsolutePos, arc1Start);\n        return _700;\n    }\n    progressRange.y = min(progressRange.y, progressArc1Start);\n    vec2 startPos = mix(p1, arc1Start, vec2(progressRange.x / progressArc1Start));\n    vec2 endPos = mix(p1, arc1Start, vec2(progressRange.y / progressArc1Start));\n    highp vec2 param = startPos;\n    highp vec2 param_1 = endPos;\n    highp vec2 param_2 = pixelAbsolutePos;\n    return dstToLine(param, param_1, param_2);\n}\n\nhighp float dstToArc(highp vec2 arcPos, highp float radius, highp float angle, inout highp vec2 pixelPos, highp float rotation)\n{\n    pixelPos -= arcPos;\n    highp float pixelAngle = (atan(-pixelPos.y, -pixelPos.x) - 1.57079637050628662109375) \u002B rotation;\n    pixelAngle \u002B= (float(pixelAngle \u003C 0.0) * 6.283185482025146484375);\n    highp vec2 cs = vec2(cos(pixelAngle - 1.57079637050628662109375), sin(pixelAngle - 1.57079637050628662109375));\n    pixelPos = cs * vec2(distance(pixelPos, vec2(0.0)));\n    pixelPos.x = abs(pixelPos.x);\n    highp vec2 sc = vec2(sin(angle * 0.5), cos(angle * 0.5));\n    highp float _667;\n    if ((sc.y * pixelPos.x) \u003E (sc.x * pixelPos.y))\n    {\n        _667 = length(pixelPos - (sc * radius));\n    }\n    else\n    {\n        _667 = abs(length(pixelPos) - radius);\n    }\n    return _667;\n}\n\nhighp float dstToTopArc(inout highp vec2 progressRange, float radius, highp float progressArc1Start, highp float progressArc1End, vec2 arcCentre, highp float slashAngle, highp float fullArcAngle, vec2 pixelAbsolutePos)\n{\n    bool _738 = progressRange.x \u003E progressArc1End;\n    bool _746;\n    if (!_738)\n    {\n        _746 = progressRange.y \u003C progressArc1Start;\n    }\n    else\n    {\n        _746 = _738;\n    }\n    if (_746)\n    {\n        return 1000.0;\n    }\n    if ((progressArc1End - progressArc1Start) \u003C 0.001000000047497451305389404296875)\n    {\n        highp float _765 = distance(pixelAbsolutePos, vec2(arcCentre.x, arcCentre.y - radius));\n        return _765;\n    }\n    progressRange.x = max(progressRange.x, progressArc1Start);\n    progressRange.y = min(progressRange.y, progressArc1End);\n    highp float currentArcAngle = (fullArcAngle * (progressRange.y - progressRange.x)) / (progressArc1End - progressArc1Start);\n    highp float rotationOffset = (fullArcAngle * (progressRange.x - progressArc1Start)) / (progressArc1End - progressArc1Start);\n    highp vec2 param = arcCentre;\n    highp float param_1 = radius;\n    highp float param_2 = currentArcAngle;\n    highp vec2 param_3 = pixelAbsolutePos;\n    highp float param_4 = (1.57079637050628662109375 \u002B (((slashAngle \u002B fullArcAngle) - currentArcAngle) * 0.5)) - rotationOffset;\n    highp float _819 = dstToArc(param, param_1, param_2, param_3, param_4);\n    return _819;\n}\n\nhighp float dstToSlash(inout highp vec2 progressRange, vec2 arc1End, vec2 arc2Start, highp float progressArc1End, highp float progressArc2Start, vec2 pixelAbsolutePos)\n{\n    bool _825 = progressRange.x \u003E progressArc2Start;\n    bool _833;\n    if (!_825)\n    {\n        _833 = progressRange.y \u003C progressArc1End;\n    }\n    else\n    {\n        _833 = _825;\n    }\n    if (_833)\n    {\n        return 1000.0;\n    }\n    progressRange.x = max(progressRange.x, progressArc1End);\n    progressRange.y = min(progressRange.y, progressArc2Start);\n    vec2 startPos = mix(arc1End, arc2Start, vec2((progressRange.x - progressArc1End) / (progressArc2Start - progressArc1End)));\n    vec2 endPos = mix(arc1End, arc2Start, vec2((progressRange.y - progressArc1End) / (progressArc2Start - progressArc1End)));\n    highp vec2 param = startPos;\n    highp vec2 param_1 = endPos;\n    highp vec2 param_2 = pixelAbsolutePos;\n    return dstToLine(param, param_1, param_2);\n}\n\nhighp float dstToBottomArc(inout highp vec2 progressRange, float radius, highp float progressArc2Start, highp float progressArc2End, vec2 arcCentre, highp float slashAngle, highp float fullArcAngle, vec2 pixelAbsolutePos)\n{\n    bool _885 = progressRange.x \u003E progressArc2End;\n    bool _893;\n    if (!_885)\n    {\n        _893 = progressRange.y \u003C progressArc2Start;\n    }\n    else\n    {\n        _893 = _885;\n    }\n    if (_893)\n    {\n        return 1000.0;\n    }\n    if ((progressArc2End - progressArc2Start) \u003C 0.001000000047497451305389404296875)\n    {\n        highp float _912 = distance(pixelAbsolutePos, vec2(arcCentre.x, arcCentre.y \u002B radius));\n        return _912;\n    }\n    progressRange.x = max(progressRange.x, progressArc2Start);\n    progressRange.y = min(progressRange.y, progressArc2End);\n    highp float currentArcAngle = (fullArcAngle * (progressRange.y - progressRange.x)) / (progressArc2End - progressArc2Start);\n    highp float rotationOffset = (fullArcAngle * (progressRange.x - progressArc2Start)) / (progressArc2End - progressArc2Start);\n    highp vec2 param = arcCentre;\n    highp float param_1 = radius;\n    highp float param_2 = currentArcAngle;\n    highp vec2 param_3 = pixelAbsolutePos;\n    highp float param_4 = (4.7123889923095703125 \u002B (((slashAngle - fullArcAngle) \u002B currentArcAngle) * 0.5)) \u002B rotationOffset;\n    highp float _967 = dstToArc(param, param_1, param_2, param_3, param_4);\n    return _967;\n}\n\nhighp float dstToBottomLine(inout highp vec2 progressRange, vec2 arc2End, vec2 p4, highp float progressArc2End, vec2 pixelAbsolutePos)\n{\n    if (progressRange.y \u003C progressArc2End)\n    {\n        return 1000.0;\n    }\n    if ((1.0 - progressArc2End) \u003C 0.001000000047497451305389404296875)\n    {\n        highp float _985 = distance(pixelAbsolutePos, arc2End);\n        return _985;\n    }\n    progressRange.x = max(progressRange.x, progressArc2End);\n    vec2 startPos = mix(arc2End, p4, vec2((progressRange.x - progressArc2End) / (1.0 - progressArc2End)));\n    vec2 endPos = mix(arc2End, p4, vec2((progressRange.y - progressArc2End) / (1.0 - progressArc2End)));\n    highp vec2 param = startPos;\n    highp vec2 param_1 = endPos;\n    highp vec2 param_2 = pixelAbsolutePos;\n    return dstToLine(param, param_1, param_2);\n}\n\nhighp float getBarTexturePosition(vec2 size, highp vec2 progressRange, float pathRadius, vec2 pixelAbsolutePos)\n{\n    vec2 p1 = vec2(min(pathRadius, size.x * 0.5), min(pathRadius, size.y * 0.5));\n    vec2 p4 = vec2(max(size.x - pathRadius, size.x * 0.5), max(size.y - pathRadius, size.y * 0.5));\n    if (p4.y == p1.y)\n    {\n        highp vec2 param = vec2(p1.x \u002B (progressRange.x * (p4.x - p1.x)), p1.y);\n        highp vec2 param_1 = vec2(p1.x \u002B (progressRange.y * (p4.x - p1.x)), p1.y);\n        highp vec2 param_2 = pixelAbsolutePos;\n        return dstToLine(param, param_1, param_2);\n    }\n    float _1101 = size.x - pathRadius;\n    highp float hp_copy_1101 = _1101;\n    float topWidth = max(hp_copy_1101 - 70.0, p1.x) - p1.x;\n    float _1116 = size.x - pathRadius;\n    highp float hp_copy_1116 = _1116;\n    float bottomWidth = p4.x - max(hp_copy_1116 - 40.0, p1.x);\n    if (topWidth \u003C bottomWidth)\n    {\n        float newWidth = (topWidth \u002B bottomWidth) * 0.5;\n        topWidth = newWidth;\n        bottomWidth = newWidth;\n    }\n    vec2 p2 = vec2(p1.x \u002B topWidth, p1.y);\n    vec2 p3 = vec2(p4.x - bottomWidth, p4.y);\n    float slashLength = distance(p2, p3);\n    float _1159 = min(topWidth, slashLength * 0.5);\n    highp float hp_copy_1159 = _1159;\n    float roundOffset = min(hp_copy_1159, 10.0);\n    vec2 arc1Start = vec2(p2.x - roundOffset, p2.y);\n    vec2 arc1End = mix(p2, p3, vec2(roundOffset / slashLength));\n    vec2 arc2Start = mix(p2, p3, vec2(1.0 - (roundOffset / slashLength)));\n    vec2 arc2End = vec2(p3.x \u002B roundOffset, p3.y);\n    highp float slashAngle = atan(p2.y - p3.y, p2.x - p3.x) - 1.57079637050628662109375;\n    slashAngle \u002B= (float(slashAngle \u003C 0.0) * 6.283185482025146484375);\n    slashAngle = 4.7123889923095703125 - slashAngle;\n    highp float arcAngle = (1.57079637050628662109375 - (slashAngle * 0.5)) * 2.0;\n    float arcRadius = roundOffset * tan(slashAngle * 0.5);\n    float arcLength = arcAngle * arcRadius;\n    float length1 = arc1Start.x - p1.x;\n    float length2 = distance(arc1End, arc2Start);\n    float length3 = p4.x - arc2End.x;\n    float totalLength = ((length1 \u002B length2) \u002B length3) \u002B (arcLength * 2.0);\n    highp float progressArc1Start = length1 / totalLength;\n    highp float progressArc1End = (length1 \u002B arcLength) / totalLength;\n    highp float progressArc2Start = ((length1 \u002B arcLength) \u002B length2) / totalLength;\n    highp float progressArc2End = ((length1 \u002B length2) \u002B (arcLength * 2.0)) / totalLength;\n    vec2 arc1Centre = vec2(p2.x - roundOffset, p2.y \u002B arcRadius);\n    vec2 arc2Centre = vec2(p3.x \u002B roundOffset, p3.y - arcRadius);\n    highp vec2 param_3 = progressRange;\n    vec2 param_4 = p1;\n    vec2 param_5 = arc1Start;\n    highp float param_6 = progressArc1Start;\n    vec2 param_7 = pixelAbsolutePos;\n    highp float _1315 = dstToTopLine(param_3, param_4, param_5, param_6, param_7);\n    float minDst = _1315;\n    highp vec2 param_8 = progressRange;\n    float param_9 = arcRadius;\n    highp float param_10 = progressArc1Start;\n    highp float param_11 = progressArc1End;\n    vec2 param_12 = arc1Centre;\n    highp float param_13 = slashAngle;\n    highp float param_14 = arcAngle;\n    vec2 param_15 = pixelAbsolutePos;\n    highp float _1333 = dstToTopArc(param_8, param_9, param_10, param_11, param_12, param_13, param_14, param_15);\n    minDst = min(minDst, _1333);\n    highp vec2 param_16 = progressRange;\n    vec2 param_17 = arc1End;\n    vec2 param_18 = arc2Start;\n    highp float param_19 = progressArc1End;\n    highp float param_20 = progressArc2Start;\n    vec2 param_21 = pixelAbsolutePos;\n    highp float _1348 = dstToSlash(param_16, param_17, param_18, param_19, param_20, param_21);\n    minDst = min(minDst, _1348);\n    highp vec2 param_22 = progressRange;\n    float param_23 = arcRadius;\n    highp float param_24 = progressArc2Start;\n    highp float param_25 = progressArc2End;\n    vec2 param_26 = arc2Centre;\n    highp float param_27 = slashAngle;\n    highp float param_28 = arcAngle;\n    vec2 param_29 = pixelAbsolutePos;\n    highp float _1367 = dstToBottomArc(param_22, param_23, param_24, param_25, param_26, param_27, param_28, param_29);\n    minDst = min(minDst, _1367);\n    highp vec2 param_30 = progressRange;\n    vec2 param_31 = arc2End;\n    vec2 param_32 = p4;\n    highp float param_33 = progressArc2End;\n    vec2 param_34 = pixelAbsolutePos;\n    highp float _1380 = dstToBottomLine(param_30, param_31, param_32, param_33, param_34);\n    minDst = min(minDst, _1380);\n    highp float _1383 = minDst;\n    return _1383;\n}\n\nvec4 glowColAt(highp float absoluteTexturePos, highp float absoluteGlowPortion)\n{\n    highp float mixValue = 1.0 - (((absoluteTexturePos - _1391.pathRadius) \u002B absoluteGlowPortion) / absoluteGlowPortion);\n    mixValue *= mixValue;\n    mixValue *= mixValue;\n    mixValue *= mixValue;\n    vec4 _1421 = vec4(_1391.glowColour.xyz, _1391.glowColour.w * mixValue);\n    return _1421;\n}\n\nvec4 getColour(inout highp float absoluteTexturePos)\n{\n    highp float absoluteGlowPortion = _1391.pathRadius * _1391.glowPortion;\n    absoluteTexturePos = clamp(absoluteTexturePos, 0.0, _1391.pathRadius);\n    if (absoluteTexturePos \u003C ((_1391.pathRadius - absoluteGlowPortion) - 1.0))\n    {\n        return _1391.barColour;\n    }\n    if (absoluteTexturePos \u003C (_1391.pathRadius - absoluteGlowPortion))\n    {\n        vec4 _1468 = mix(_1391.glowColour, _1391.barColour, vec4((_1391.pathRadius - absoluteGlowPortion) - absoluteTexturePos));\n        return _1468;\n    }\n    highp float param = absoluteTexturePos;\n    highp float param_1 = absoluteGlowPortion;\n    return glowColAt(param, param_1);\n}\n\nhighp float distanceFromRoundedRect(highp vec2 offset, highp float radius)\n{\n    highp vec2 maskingPosition = vdspv_fsin0 \u002B offset;\n    highp vec2 topLeftOffset = _169.g_MaskingRect.xy - maskingPosition;\n    highp vec2 bottomRightOffset = maskingPosition - _169.g_MaskingRect.zw;\n    highp vec2 distanceFromShrunkRect = max(bottomRightOffset \u002B vec2(radius), topLeftOffset \u002B vec2(radius));\n    highp float maxDist = max(distanceFromShrunkRect.x, distanceFromShrunkRect.y);\n    if (maxDist \u003C= 0.0)\n    {\n        return maxDist;\n    }\n    else\n    {\n        distanceFromShrunkRect = max(vec2(0.0), distanceFromShrunkRect);\n        return pow(pow(distanceFromShrunkRect.x, _169.g_CornerExponent) \u002B pow(distanceFromShrunkRect.y, _169.g_CornerExponent), 1.0 / _169.g_CornerExponent);\n    }\n}\n\nhighp float distanceFromDrawingRect(vec2 texCoord)\n{\n    highp vec2 topLeftOffset = vdspv_fsin3.xy - texCoord;\n    highp float _242;\n    if (vdspv_fsin4.x \u003E 0.0)\n    {\n        _242 = topLeftOffset.x / vdspv_fsin4.x;\n    }\n    else\n    {\n        _242 = 0.0;\n    }\n    highp float _255;\n    if (vdspv_fsin4.y \u003E 0.0)\n    {\n        _255 = topLeftOffset.y / vdspv_fsin4.y;\n    }\n    else\n    {\n        _255 = 0.0;\n    }\n    topLeftOffset = vec2(_242, _255);\n    highp vec2 bottomRightOffset = texCoord - vdspv_fsin3.zw;\n    highp float _274;\n    if (vdspv_fsin4.x \u003E 0.0)\n    {\n        _274 = bottomRightOffset.x / vdspv_fsin4.x;\n    }\n    else\n    {\n        _274 = 0.0;\n    }\n    highp float _287;\n    if (vdspv_fsin4.y \u003E 0.0)\n    {\n        _287 = bottomRightOffset.y / vdspv_fsin4.y;\n    }\n    else\n    {\n        _287 = 0.0;\n    }\n    bottomRightOffset = vec2(_274, _287);\n    highp vec2 xyDistance = max(topLeftOffset, bottomRightOffset);\n    return max(xyDistance.x, xyDistance.y);\n}\n\nvec4 getBorderColour()\n{\n    highp vec2 relativeTexCoord = vdspv_fsin0 / (_169.g_MaskingRect.zw - _169.g_MaskingRect.xy);\n    vec4 top = mix(_169.g_BorderColour[0], _169.g_BorderColour[2], vec4(relativeTexCoord.x));\n    vec4 bottom = mix(_169.g_BorderColour[1], _169.g_BorderColour[3], vec4(relativeTexCoord.x));\n    vec4 _348 = mix(top, bottom, vec4(relativeTexCoord.y));\n    return _348;\n}\n\nvec4 blend(vec4 src, vec4 dst)\n{\n    float finalAlpha = src.w \u002B (dst.w * (1.0 - src.w));\n    if (finalAlpha == 0.0)\n    {\n        return vec4(0.0);\n    }\n    return vec4(((src.xyz * src.w) \u002B ((dst.xyz * dst.w) * (1.0 - src.w))) / vec3(finalAlpha), finalAlpha);\n}\n\nvec4 getRoundedColor(vec4 texel, vec2 texCoord)\n{\n    bool _357 = !(_169.g_IsMasking != 0u);\n    bool _364;\n    if (_357)\n    {\n        _364 = all(equal(vdspv_fsin4, vec2(0.0)));\n    }\n    else\n    {\n        _364 = _357;\n    }\n    if (_364)\n    {\n        return vdspv_fsin1 * texel;\n    }\n    highp vec2 param = vec2(0.0);\n    highp float param_1 = _169.g_CornerRadius;\n    highp float dist = distanceFromRoundedRect(param, param_1);\n    float alphaFactor = 1.0;\n    if (_169.g_DiscardInner != 0u)\n    {\n        bool _392 = all(equal(_169.g_EdgeOffset, vec2(0.0)));\n        bool _401;\n        if (_392)\n        {\n            _401 = _169.g_InnerCornerRadius == _169.g_CornerRadius;\n        }\n        else\n        {\n            _401 = _392;\n        }\n        highp float _402;\n        if (_401)\n        {\n            _402 = dist;\n        }\n        else\n        {\n            highp vec2 param_2 = _169.g_EdgeOffset;\n            highp float param_3 = _169.g_InnerCornerRadius;\n            _402 = distanceFromRoundedRect(param_2, param_3);\n        }\n        highp float innerDist = _402;\n        highp float innerBlendFactor = ((_169.g_InnerCornerRadius - _169.g_MaskingBlendRange) - innerDist) / vdspv_fsin4.x;\n        if (innerBlendFactor \u003E 1.0)\n        {\n            return vec4(0.0);\n        }\n        alphaFactor = pow(min(1.0 - innerBlendFactor, 1.0), 1.0 / _169.g_AlphaExponent);\n    }\n    dist /= _169.g_MaskingBlendRange;\n    highp float _448;\n    if (_169.g_CornerRadius \u003C= 0.0)\n    {\n        _448 = _169.g_MaskingBlendRange;\n    }\n    else\n    {\n        _448 = max(0.0, _169.g_MaskingBlendRange - _169.g_CornerRadius);\n    }\n    highp float radiusCorrection = _448;\n    highp float fadeStart = (_169.g_CornerRadius \u002B radiusCorrection) / _169.g_MaskingBlendRange;\n    alphaFactor *= min(fadeStart - dist, 1.0);\n    bool _477 = vdspv_fsin4.x \u003E 0.0;\n    bool _484;\n    if (!_477)\n    {\n        _484 = vdspv_fsin4.y \u003E 0.0;\n    }\n    else\n    {\n        _484 = _477;\n    }\n    if (_484)\n    {\n        vec2 param_4 = texCoord;\n        alphaFactor *= clamp(1.0 - distanceFromDrawingRect(param_4), 0.0, 1.0);\n    }\n    if (alphaFactor \u003C= 0.0)\n    {\n        return vec4(0.0);\n    }\n    alphaFactor = pow(alphaFactor, _169.g_AlphaExponent);\n    highp float borderStart = (1.0 \u002B fadeStart) - _169.g_BorderThickness;\n    float colourWeight = min(borderStart - dist, 1.0);\n    vec4 contentColour = vdspv_fsin1 * texel;\n    if (colourWeight == 1.0)\n    {\n        return vec4(contentColour.xyz, contentColour.w * alphaFactor);\n    }\n    vec4 borderColour = getBorderColour();\n    if (colourWeight \u003C= 0.0)\n    {\n        return vec4(borderColour.xyz, borderColour.w * alphaFactor);\n    }\n    contentColour.w *= alphaFactor;\n    borderColour.w *= (1.0 - colourWeight);\n    vec4 param_5 = borderColour;\n    vec4 param_6 = contentColour;\n    return blend(param_5, param_6);\n}\n\nvoid main()\n{\n    highp vec2 resolution = vdspv_fsin3.zw - vdspv_fsin3.xy;\n    highp vec2 pixelPos = (vdspv_fsin2 - vdspv_fsin3.xy) / resolution;\n    vec2 absolutePos = _1391.size * pixelPos;\n    vec2 param = _1391.size;\n    highp vec2 param_1 = _1391.progressRange;\n    float param_2 = _1391.pathRadius;\n    vec2 param_3 = absolutePos;\n    highp float absoluteTexturePos = getBarTexturePosition(param, param_1, param_2, param_3);\n    highp float param_4 = absoluteTexturePos;\n    vec4 _1514 = getColour(param_4);\n    vec4 param_5 = _1514;\n    vec2 param_6 = vdspv_fsin2;\n    o_Colour = getRoundedColor(param_5, param_6);\n}\n\n",
+    "layout": {
+      "VertexElements": [
+        {
+          "Name": "m_Position",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_Colour",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexCoord",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexRect",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_BlendRange",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_BackbufferDrawDepth",
+          "Semantic": 2,
+          "Format": 0,
+          "Offset": 0
+        }
+      ],
+      "ResourceLayouts": [
+        {
+          "Elements": [
+            {
+              "Name": "g_GlobalUniforms",
+              "Kind": 0,
+              "Stages": 17,
+              "Options": 0
+            }
+          ]
+        },
+        {
+          "Elements": [
+            {
+              "Name": "m_ArgonBarPathParameters",
+              "Kind": 0,
+              "Stages": 16,
+              "Options": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "argon-health-background": {
+    "vertex": "#version 300 es\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    mat4 g_ProjMatrix;\n    mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    float g_CornerRadius;\n    float g_CornerExponent;\n    vec4 g_MaskingRect;\n    float g_BorderThickness;\n    mediump mat4 g_BorderColour;\n    mediump float g_MaskingBlendRange;\n    mediump float g_AlphaExponent;\n    vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _21;\n\nlayout(location = 0) in vec2 m_Position;\nout vec2 vdspv_fsin0;\nout mediump vec4 vdspv_fsin1;\nlayout(location = 1) in mediump vec4 m_Colour;\nout vec2 vdspv_fsin2;\nlayout(location = 2) in vec2 m_TexCoord;\nout vec4 vdspv_fsin3;\nlayout(location = 3) in vec4 m_TexRect;\nout mediump vec2 vdspv_fsin4;\nlayout(location = 4) in mediump vec2 m_BlendRange;\nlayout(location = 5) in float m_BackbufferDrawDepth;\n\nvoid osu_vertex_main()\n{\n    vec3 maskingPos = _21.g_ToMaskingSpace * vec3(m_Position, 1.0);\n    vdspv_fsin0 = maskingPos.xy / vec2(maskingPos.z);\n    vdspv_fsin1 = m_Colour;\n    vdspv_fsin2 = m_TexCoord;\n    vdspv_fsin3 = m_TexRect;\n    vdspv_fsin4 = m_BlendRange;\n    gl_Position = _21.g_ProjMatrix * vec4(m_Position, 1.0, 1.0);\n    if (_21.g_BackbufferDraw != 0u)\n    {\n        gl_Position.z = m_BackbufferDrawDepth;\n    }\n}\n\nvoid main()\n{\n    osu_vertex_main();\n    if (_21.g_IsDepthRangeZeroToOne != 0u)\n    {\n        gl_Position.z = (gl_Position.z / 2.0) \u002B 0.5;\n    }\n    bool _106 = !(_21.g_BackbufferDraw != 0u);\n    bool _114;\n    if (_106)\n    {\n        _114 = !(_21.g_IsUvOriginTopLeft != 0u);\n    }\n    else\n    {\n        _114 = _106;\n    }\n    bool requiresFramebufferInvert = _114;\n    if ((_21.g_IsClipSpaceYInverted != 0u) || requiresFramebufferInvert)\n    {\n        gl_Position.y = -gl_Position.y;\n    }\n}\n\n",
+    "fragment": "#version 300 es\nprecision mediump float;\nprecision highp int;\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    highp mat4 g_ProjMatrix;\n    highp mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    highp float g_CornerRadius;\n    highp float g_CornerExponent;\n    highp vec4 g_MaskingRect;\n    highp float g_BorderThickness;\n    mat4 g_BorderColour;\n    float g_MaskingBlendRange;\n    float g_AlphaExponent;\n    highp vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    highp float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _169;\n\nlayout(std140) uniform m_ArgonBarPathBackgroundParameters\n{\n    vec2 size;\n} _1466;\n\nin highp vec2 vdspv_fsin0;\nin highp vec4 vdspv_fsin3;\nin vec2 vdspv_fsin4;\nin vec4 vdspv_fsin1;\nin highp vec2 vdspv_fsin2;\nlayout(location = 0) out highp vec4 o_Colour;\n\nhighp float dstToLine(highp vec2 start, highp vec2 end, highp vec2 pixelPos)\n{\n    highp float lineLength = distance(end, start);\n    if (lineLength \u003C 0.001000000047497451305389404296875)\n    {\n        return distance(pixelPos, start);\n    }\n    highp vec2 a = (end - start) / vec2(lineLength);\n    highp vec2 closest = (a * clamp(dot(a, pixelPos - start), 0.0, distance(end, start))) \u002B start;\n    return distance(closest, pixelPos);\n}\n\nhighp float dstToTopLine(inout highp vec2 progressRange, vec2 p1, vec2 arc1Start, highp float progressArc1Start, vec2 pixelAbsolutePos)\n{\n    if (progressRange.x \u003E progressArc1Start)\n    {\n        return 1000.0;\n    }\n    if (progressArc1Start \u003C 0.001000000047497451305389404296875)\n    {\n        highp float _700 = distance(pixelAbsolutePos, arc1Start);\n        return _700;\n    }\n    progressRange.y = min(progressRange.y, progressArc1Start);\n    vec2 startPos = mix(p1, arc1Start, vec2(progressRange.x / progressArc1Start));\n    vec2 endPos = mix(p1, arc1Start, vec2(progressRange.y / progressArc1Start));\n    highp vec2 param = startPos;\n    highp vec2 param_1 = endPos;\n    highp vec2 param_2 = pixelAbsolutePos;\n    return dstToLine(param, param_1, param_2);\n}\n\nhighp float dstToArc(highp vec2 arcPos, highp float radius, highp float angle, inout highp vec2 pixelPos, highp float rotation)\n{\n    pixelPos -= arcPos;\n    highp float pixelAngle = (atan(-pixelPos.y, -pixelPos.x) - 1.57079637050628662109375) \u002B rotation;\n    pixelAngle \u002B= (float(pixelAngle \u003C 0.0) * 6.283185482025146484375);\n    highp vec2 cs = vec2(cos(pixelAngle - 1.57079637050628662109375), sin(pixelAngle - 1.57079637050628662109375));\n    pixelPos = cs * vec2(distance(pixelPos, vec2(0.0)));\n    pixelPos.x = abs(pixelPos.x);\n    highp vec2 sc = vec2(sin(angle * 0.5), cos(angle * 0.5));\n    highp float _667;\n    if ((sc.y * pixelPos.x) \u003E (sc.x * pixelPos.y))\n    {\n        _667 = length(pixelPos - (sc * radius));\n    }\n    else\n    {\n        _667 = abs(length(pixelPos) - radius);\n    }\n    return _667;\n}\n\nhighp float dstToTopArc(inout highp vec2 progressRange, float radius, highp float progressArc1Start, highp float progressArc1End, vec2 arcCentre, highp float slashAngle, highp float fullArcAngle, vec2 pixelAbsolutePos)\n{\n    bool _738 = progressRange.x \u003E progressArc1End;\n    bool _746;\n    if (!_738)\n    {\n        _746 = progressRange.y \u003C progressArc1Start;\n    }\n    else\n    {\n        _746 = _738;\n    }\n    if (_746)\n    {\n        return 1000.0;\n    }\n    if ((progressArc1End - progressArc1Start) \u003C 0.001000000047497451305389404296875)\n    {\n        highp float _765 = distance(pixelAbsolutePos, vec2(arcCentre.x, arcCentre.y - radius));\n        return _765;\n    }\n    progressRange.x = max(progressRange.x, progressArc1Start);\n    progressRange.y = min(progressRange.y, progressArc1End);\n    highp float currentArcAngle = (fullArcAngle * (progressRange.y - progressRange.x)) / (progressArc1End - progressArc1Start);\n    highp float rotationOffset = (fullArcAngle * (progressRange.x - progressArc1Start)) / (progressArc1End - progressArc1Start);\n    highp vec2 param = arcCentre;\n    highp float param_1 = radius;\n    highp float param_2 = currentArcAngle;\n    highp vec2 param_3 = pixelAbsolutePos;\n    highp float param_4 = (1.57079637050628662109375 \u002B (((slashAngle \u002B fullArcAngle) - currentArcAngle) * 0.5)) - rotationOffset;\n    highp float _819 = dstToArc(param, param_1, param_2, param_3, param_4);\n    return _819;\n}\n\nhighp float dstToSlash(inout highp vec2 progressRange, vec2 arc1End, vec2 arc2Start, highp float progressArc1End, highp float progressArc2Start, vec2 pixelAbsolutePos)\n{\n    bool _825 = progressRange.x \u003E progressArc2Start;\n    bool _833;\n    if (!_825)\n    {\n        _833 = progressRange.y \u003C progressArc1End;\n    }\n    else\n    {\n        _833 = _825;\n    }\n    if (_833)\n    {\n        return 1000.0;\n    }\n    progressRange.x = max(progressRange.x, progressArc1End);\n    progressRange.y = min(progressRange.y, progressArc2Start);\n    vec2 startPos = mix(arc1End, arc2Start, vec2((progressRange.x - progressArc1End) / (progressArc2Start - progressArc1End)));\n    vec2 endPos = mix(arc1End, arc2Start, vec2((progressRange.y - progressArc1End) / (progressArc2Start - progressArc1End)));\n    highp vec2 param = startPos;\n    highp vec2 param_1 = endPos;\n    highp vec2 param_2 = pixelAbsolutePos;\n    return dstToLine(param, param_1, param_2);\n}\n\nhighp float dstToBottomArc(inout highp vec2 progressRange, float radius, highp float progressArc2Start, highp float progressArc2End, vec2 arcCentre, highp float slashAngle, highp float fullArcAngle, vec2 pixelAbsolutePos)\n{\n    bool _885 = progressRange.x \u003E progressArc2End;\n    bool _893;\n    if (!_885)\n    {\n        _893 = progressRange.y \u003C progressArc2Start;\n    }\n    else\n    {\n        _893 = _885;\n    }\n    if (_893)\n    {\n        return 1000.0;\n    }\n    if ((progressArc2End - progressArc2Start) \u003C 0.001000000047497451305389404296875)\n    {\n        highp float _912 = distance(pixelAbsolutePos, vec2(arcCentre.x, arcCentre.y \u002B radius));\n        return _912;\n    }\n    progressRange.x = max(progressRange.x, progressArc2Start);\n    progressRange.y = min(progressRange.y, progressArc2End);\n    highp float currentArcAngle = (fullArcAngle * (progressRange.y - progressRange.x)) / (progressArc2End - progressArc2Start);\n    highp float rotationOffset = (fullArcAngle * (progressRange.x - progressArc2Start)) / (progressArc2End - progressArc2Start);\n    highp vec2 param = arcCentre;\n    highp float param_1 = radius;\n    highp float param_2 = currentArcAngle;\n    highp vec2 param_3 = pixelAbsolutePos;\n    highp float param_4 = (4.7123889923095703125 \u002B (((slashAngle - fullArcAngle) \u002B currentArcAngle) * 0.5)) \u002B rotationOffset;\n    highp float _967 = dstToArc(param, param_1, param_2, param_3, param_4);\n    return _967;\n}\n\nhighp float dstToBottomLine(inout highp vec2 progressRange, vec2 arc2End, vec2 p4, highp float progressArc2End, vec2 pixelAbsolutePos)\n{\n    if (progressRange.y \u003C progressArc2End)\n    {\n        return 1000.0;\n    }\n    if ((1.0 - progressArc2End) \u003C 0.001000000047497451305389404296875)\n    {\n        highp float _985 = distance(pixelAbsolutePos, arc2End);\n        return _985;\n    }\n    progressRange.x = max(progressRange.x, progressArc2End);\n    vec2 startPos = mix(arc2End, p4, vec2((progressRange.x - progressArc2End) / (1.0 - progressArc2End)));\n    vec2 endPos = mix(arc2End, p4, vec2((progressRange.y - progressArc2End) / (1.0 - progressArc2End)));\n    highp vec2 param = startPos;\n    highp vec2 param_1 = endPos;\n    highp vec2 param_2 = pixelAbsolutePos;\n    return dstToLine(param, param_1, param_2);\n}\n\nhighp float getBarTexturePosition(vec2 size, highp vec2 progressRange, float pathRadius, vec2 pixelAbsolutePos)\n{\n    vec2 p1 = vec2(min(pathRadius, size.x * 0.5), min(pathRadius, size.y * 0.5));\n    vec2 p4 = vec2(max(size.x - pathRadius, size.x * 0.5), max(size.y - pathRadius, size.y * 0.5));\n    if (p4.y == p1.y)\n    {\n        highp vec2 param = vec2(p1.x \u002B (progressRange.x * (p4.x - p1.x)), p1.y);\n        highp vec2 param_1 = vec2(p1.x \u002B (progressRange.y * (p4.x - p1.x)), p1.y);\n        highp vec2 param_2 = pixelAbsolutePos;\n        return dstToLine(param, param_1, param_2);\n    }\n    float _1101 = size.x - pathRadius;\n    highp float hp_copy_1101 = _1101;\n    float topWidth = max(hp_copy_1101 - 70.0, p1.x) - p1.x;\n    float _1116 = size.x - pathRadius;\n    highp float hp_copy_1116 = _1116;\n    float bottomWidth = p4.x - max(hp_copy_1116 - 40.0, p1.x);\n    if (topWidth \u003C bottomWidth)\n    {\n        float newWidth = (topWidth \u002B bottomWidth) * 0.5;\n        topWidth = newWidth;\n        bottomWidth = newWidth;\n    }\n    vec2 p2 = vec2(p1.x \u002B topWidth, p1.y);\n    vec2 p3 = vec2(p4.x - bottomWidth, p4.y);\n    float slashLength = distance(p2, p3);\n    float _1159 = min(topWidth, slashLength * 0.5);\n    highp float hp_copy_1159 = _1159;\n    float roundOffset = min(hp_copy_1159, 10.0);\n    vec2 arc1Start = vec2(p2.x - roundOffset, p2.y);\n    vec2 arc1End = mix(p2, p3, vec2(roundOffset / slashLength));\n    vec2 arc2Start = mix(p2, p3, vec2(1.0 - (roundOffset / slashLength)));\n    vec2 arc2End = vec2(p3.x \u002B roundOffset, p3.y);\n    highp float slashAngle = atan(p2.y - p3.y, p2.x - p3.x) - 1.57079637050628662109375;\n    slashAngle \u002B= (float(slashAngle \u003C 0.0) * 6.283185482025146484375);\n    slashAngle = 4.7123889923095703125 - slashAngle;\n    highp float arcAngle = (1.57079637050628662109375 - (slashAngle * 0.5)) * 2.0;\n    float arcRadius = roundOffset * tan(slashAngle * 0.5);\n    float arcLength = arcAngle * arcRadius;\n    float length1 = arc1Start.x - p1.x;\n    float length2 = distance(arc1End, arc2Start);\n    float length3 = p4.x - arc2End.x;\n    float totalLength = ((length1 \u002B length2) \u002B length3) \u002B (arcLength * 2.0);\n    highp float progressArc1Start = length1 / totalLength;\n    highp float progressArc1End = (length1 \u002B arcLength) / totalLength;\n    highp float progressArc2Start = ((length1 \u002B arcLength) \u002B length2) / totalLength;\n    highp float progressArc2End = ((length1 \u002B length2) \u002B (arcLength * 2.0)) / totalLength;\n    vec2 arc1Centre = vec2(p2.x - roundOffset, p2.y \u002B arcRadius);\n    vec2 arc2Centre = vec2(p3.x \u002B roundOffset, p3.y - arcRadius);\n    highp vec2 param_3 = progressRange;\n    vec2 param_4 = p1;\n    vec2 param_5 = arc1Start;\n    highp float param_6 = progressArc1Start;\n    vec2 param_7 = pixelAbsolutePos;\n    highp float _1315 = dstToTopLine(param_3, param_4, param_5, param_6, param_7);\n    float minDst = _1315;\n    highp vec2 param_8 = progressRange;\n    float param_9 = arcRadius;\n    highp float param_10 = progressArc1Start;\n    highp float param_11 = progressArc1End;\n    vec2 param_12 = arc1Centre;\n    highp float param_13 = slashAngle;\n    highp float param_14 = arcAngle;\n    vec2 param_15 = pixelAbsolutePos;\n    highp float _1333 = dstToTopArc(param_8, param_9, param_10, param_11, param_12, param_13, param_14, param_15);\n    minDst = min(minDst, _1333);\n    highp vec2 param_16 = progressRange;\n    vec2 param_17 = arc1End;\n    vec2 param_18 = arc2Start;\n    highp float param_19 = progressArc1End;\n    highp float param_20 = progressArc2Start;\n    vec2 param_21 = pixelAbsolutePos;\n    highp float _1348 = dstToSlash(param_16, param_17, param_18, param_19, param_20, param_21);\n    minDst = min(minDst, _1348);\n    highp vec2 param_22 = progressRange;\n    float param_23 = arcRadius;\n    highp float param_24 = progressArc2Start;\n    highp float param_25 = progressArc2End;\n    vec2 param_26 = arc2Centre;\n    highp float param_27 = slashAngle;\n    highp float param_28 = arcAngle;\n    vec2 param_29 = pixelAbsolutePos;\n    highp float _1367 = dstToBottomArc(param_22, param_23, param_24, param_25, param_26, param_27, param_28, param_29);\n    minDst = min(minDst, _1367);\n    highp vec2 param_30 = progressRange;\n    vec2 param_31 = arc2End;\n    vec2 param_32 = p4;\n    highp float param_33 = progressArc2End;\n    vec2 param_34 = pixelAbsolutePos;\n    highp float _1380 = dstToBottomLine(param_30, param_31, param_32, param_33, param_34);\n    minDst = min(minDst, _1380);\n    highp float _1383 = minDst;\n    return _1383;\n}\n\nvec4 bgColAt(highp float absoluteTexturePos, float pathRadius)\n{\n    highp float relativeTexturePos = clamp(absoluteTexturePos / pathRadius, 0.0, 1.5);\n    vec4 _1401 = mix(vec4(0.0, 0.0, 0.0, 0.20000000298023223876953125), vec4(1.0, 1.0, 1.0, 0.800000011920928955078125), vec4(relativeTexturePos / 1.5));\n    return _1401;\n}\n\nvec4 getColour(highp float absoluteTexturePos, float pathRadius)\n{\n    if (absoluteTexturePos \u003E (pathRadius - 1.0))\n    {\n        vec4 _1419 = mix(vec4(1.0), vec4(1.0, 1.0, 1.0, 0.0), vec4(absoluteTexturePos - (pathRadius - 1.0)));\n        return _1419;\n    }\n    if (absoluteTexturePos \u003E (pathRadius - 2.0))\n    {\n        highp float param = absoluteTexturePos;\n        float param_1 = pathRadius;\n        vec4 _1439 = mix(bgColAt(param, param_1), vec4(1.0), vec4(absoluteTexturePos - (pathRadius - 2.0)));\n        return _1439;\n    }\n    highp float param_2 = absoluteTexturePos;\n    float param_3 = pathRadius;\n    return bgColAt(param_2, param_3);\n}\n\nhighp float distanceFromRoundedRect(highp vec2 offset, highp float radius)\n{\n    highp vec2 maskingPosition = vdspv_fsin0 \u002B offset;\n    highp vec2 topLeftOffset = _169.g_MaskingRect.xy - maskingPosition;\n    highp vec2 bottomRightOffset = maskingPosition - _169.g_MaskingRect.zw;\n    highp vec2 distanceFromShrunkRect = max(bottomRightOffset \u002B vec2(radius), topLeftOffset \u002B vec2(radius));\n    highp float maxDist = max(distanceFromShrunkRect.x, distanceFromShrunkRect.y);\n    if (maxDist \u003C= 0.0)\n    {\n        return maxDist;\n    }\n    else\n    {\n        distanceFromShrunkRect = max(vec2(0.0), distanceFromShrunkRect);\n        return pow(pow(distanceFromShrunkRect.x, _169.g_CornerExponent) \u002B pow(distanceFromShrunkRect.y, _169.g_CornerExponent), 1.0 / _169.g_CornerExponent);\n    }\n}\n\nhighp float distanceFromDrawingRect(vec2 texCoord)\n{\n    highp vec2 topLeftOffset = vdspv_fsin3.xy - texCoord;\n    highp float _242;\n    if (vdspv_fsin4.x \u003E 0.0)\n    {\n        _242 = topLeftOffset.x / vdspv_fsin4.x;\n    }\n    else\n    {\n        _242 = 0.0;\n    }\n    highp float _255;\n    if (vdspv_fsin4.y \u003E 0.0)\n    {\n        _255 = topLeftOffset.y / vdspv_fsin4.y;\n    }\n    else\n    {\n        _255 = 0.0;\n    }\n    topLeftOffset = vec2(_242, _255);\n    highp vec2 bottomRightOffset = texCoord - vdspv_fsin3.zw;\n    highp float _274;\n    if (vdspv_fsin4.x \u003E 0.0)\n    {\n        _274 = bottomRightOffset.x / vdspv_fsin4.x;\n    }\n    else\n    {\n        _274 = 0.0;\n    }\n    highp float _287;\n    if (vdspv_fsin4.y \u003E 0.0)\n    {\n        _287 = bottomRightOffset.y / vdspv_fsin4.y;\n    }\n    else\n    {\n        _287 = 0.0;\n    }\n    bottomRightOffset = vec2(_274, _287);\n    highp vec2 xyDistance = max(topLeftOffset, bottomRightOffset);\n    return max(xyDistance.x, xyDistance.y);\n}\n\nvec4 getBorderColour()\n{\n    highp vec2 relativeTexCoord = vdspv_fsin0 / (_169.g_MaskingRect.zw - _169.g_MaskingRect.xy);\n    vec4 top = mix(_169.g_BorderColour[0], _169.g_BorderColour[2], vec4(relativeTexCoord.x));\n    vec4 bottom = mix(_169.g_BorderColour[1], _169.g_BorderColour[3], vec4(relativeTexCoord.x));\n    vec4 _348 = mix(top, bottom, vec4(relativeTexCoord.y));\n    return _348;\n}\n\nvec4 blend(vec4 src, vec4 dst)\n{\n    float finalAlpha = src.w \u002B (dst.w * (1.0 - src.w));\n    if (finalAlpha == 0.0)\n    {\n        return vec4(0.0);\n    }\n    return vec4(((src.xyz * src.w) \u002B ((dst.xyz * dst.w) * (1.0 - src.w))) / vec3(finalAlpha), finalAlpha);\n}\n\nvec4 getRoundedColor(vec4 texel, vec2 texCoord)\n{\n    bool _357 = !(_169.g_IsMasking != 0u);\n    bool _364;\n    if (_357)\n    {\n        _364 = all(equal(vdspv_fsin4, vec2(0.0)));\n    }\n    else\n    {\n        _364 = _357;\n    }\n    if (_364)\n    {\n        return vdspv_fsin1 * texel;\n    }\n    highp vec2 param = vec2(0.0);\n    highp float param_1 = _169.g_CornerRadius;\n    highp float dist = distanceFromRoundedRect(param, param_1);\n    float alphaFactor = 1.0;\n    if (_169.g_DiscardInner != 0u)\n    {\n        bool _392 = all(equal(_169.g_EdgeOffset, vec2(0.0)));\n        bool _401;\n        if (_392)\n        {\n            _401 = _169.g_InnerCornerRadius == _169.g_CornerRadius;\n        }\n        else\n        {\n            _401 = _392;\n        }\n        highp float _402;\n        if (_401)\n        {\n            _402 = dist;\n        }\n        else\n        {\n            highp vec2 param_2 = _169.g_EdgeOffset;\n            highp float param_3 = _169.g_InnerCornerRadius;\n            _402 = distanceFromRoundedRect(param_2, param_3);\n        }\n        highp float innerDist = _402;\n        highp float innerBlendFactor = ((_169.g_InnerCornerRadius - _169.g_MaskingBlendRange) - innerDist) / vdspv_fsin4.x;\n        if (innerBlendFactor \u003E 1.0)\n        {\n            return vec4(0.0);\n        }\n        alphaFactor = pow(min(1.0 - innerBlendFactor, 1.0), 1.0 / _169.g_AlphaExponent);\n    }\n    dist /= _169.g_MaskingBlendRange;\n    highp float _448;\n    if (_169.g_CornerRadius \u003C= 0.0)\n    {\n        _448 = _169.g_MaskingBlendRange;\n    }\n    else\n    {\n        _448 = max(0.0, _169.g_MaskingBlendRange - _169.g_CornerRadius);\n    }\n    highp float radiusCorrection = _448;\n    highp float fadeStart = (_169.g_CornerRadius \u002B radiusCorrection) / _169.g_MaskingBlendRange;\n    alphaFactor *= min(fadeStart - dist, 1.0);\n    bool _477 = vdspv_fsin4.x \u003E 0.0;\n    bool _484;\n    if (!_477)\n    {\n        _484 = vdspv_fsin4.y \u003E 0.0;\n    }\n    else\n    {\n        _484 = _477;\n    }\n    if (_484)\n    {\n        vec2 param_4 = texCoord;\n        alphaFactor *= clamp(1.0 - distanceFromDrawingRect(param_4), 0.0, 1.0);\n    }\n    if (alphaFactor \u003C= 0.0)\n    {\n        return vec4(0.0);\n    }\n    alphaFactor = pow(alphaFactor, _169.g_AlphaExponent);\n    highp float borderStart = (1.0 \u002B fadeStart) - _169.g_BorderThickness;\n    float colourWeight = min(borderStart - dist, 1.0);\n    vec4 contentColour = vdspv_fsin1 * texel;\n    if (colourWeight == 1.0)\n    {\n        return vec4(contentColour.xyz, contentColour.w * alphaFactor);\n    }\n    vec4 borderColour = getBorderColour();\n    if (colourWeight \u003C= 0.0)\n    {\n        return vec4(borderColour.xyz, borderColour.w * alphaFactor);\n    }\n    contentColour.w *= alphaFactor;\n    borderColour.w *= (1.0 - colourWeight);\n    vec4 param_5 = borderColour;\n    vec4 param_6 = contentColour;\n    return blend(param_5, param_6);\n}\n\nvoid main()\n{\n    highp vec2 resolution = vdspv_fsin3.zw - vdspv_fsin3.xy;\n    highp vec2 pixelPos = (vdspv_fsin2 - vdspv_fsin3.xy) / resolution;\n    vec2 absolutePos = _1466.size * pixelPos;\n    vec2 param = _1466.size;\n    highp vec2 param_1 = vec2(0.0, 1.0);\n    float param_2 = 10.0;\n    vec2 param_3 = absolutePos;\n    highp float absoluteTexturePos = getBarTexturePosition(param, param_1, param_2, param_3);\n    highp float param_4 = absoluteTexturePos;\n    float param_5 = 10.0;\n    vec4 param_6 = getColour(param_4, param_5);\n    vec2 param_7 = vdspv_fsin2;\n    o_Colour = getRoundedColor(param_6, param_7);\n}\n\n",
+    "layout": {
+      "VertexElements": [
+        {
+          "Name": "m_Position",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_Colour",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexCoord",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexRect",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_BlendRange",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_BackbufferDrawDepth",
+          "Semantic": 2,
+          "Format": 0,
+          "Offset": 0
+        }
+      ],
+      "ResourceLayouts": [
+        {
+          "Elements": [
+            {
+              "Name": "g_GlobalUniforms",
+              "Kind": 0,
+              "Stages": 17,
+              "Options": 0
+            }
+          ]
+        },
+        {
+          "Elements": [
+            {
+              "Name": "m_ArgonBarPathBackgroundParameters",
+              "Kind": 0,
+              "Stages": 16,
+              "Options": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "path-prepass": {
+    "vertex": "#version 300 es\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    mat4 g_ProjMatrix;\n    mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    float g_CornerRadius;\n    float g_CornerExponent;\n    vec4 g_MaskingRect;\n    float g_BorderThickness;\n    mediump mat4 g_BorderColour;\n    mediump float g_MaskingBlendRange;\n    mediump float g_AlphaExponent;\n    vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _36;\n\nout vec2 vdspv_fsin0;\nlayout(location = 0) in vec2 m_Position;\nout vec2 vdspv_fsin1;\nlayout(location = 1) in vec2 m_StartPos;\nout vec2 vdspv_fsin2;\nlayout(location = 2) in vec2 m_EndPos;\n\nvoid osu_vertex_main()\n{\n    vdspv_fsin0 = m_Position;\n    vdspv_fsin1 = m_StartPos;\n    vdspv_fsin2 = m_EndPos;\n    gl_Position = _36.g_ProjMatrix * vec4(m_Position, 1.0, 1.0);\n}\n\nvoid main()\n{\n    osu_vertex_main();\n    if (_36.g_IsDepthRangeZeroToOne != 0u)\n    {\n        gl_Position.z = (gl_Position.z / 2.0) \u002B 0.5;\n    }\n    bool _73 = !(_36.g_BackbufferDraw != 0u);\n    bool _81;\n    if (_73)\n    {\n        _81 = !(_36.g_IsUvOriginTopLeft != 0u);\n    }\n    else\n    {\n        _81 = _73;\n    }\n    bool requiresFramebufferInvert = _81;\n    if ((_36.g_IsClipSpaceYInverted != 0u) || requiresFramebufferInvert)\n    {\n        gl_Position.y = -gl_Position.y;\n    }\n}\n\n",
+    "fragment": "#version 300 es\nprecision mediump float;\nprecision highp int;\n\nlayout(std140) uniform m_PathParameters\n{\n    float radius;\n} _84;\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    highp mat4 g_ProjMatrix;\n    highp mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    highp float g_CornerRadius;\n    highp float g_CornerExponent;\n    highp vec4 g_MaskingRect;\n    highp float g_BorderThickness;\n    mat4 g_BorderColour;\n    float g_MaskingBlendRange;\n    float g_AlphaExponent;\n    highp vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    highp float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _99;\n\nlayout(location = 0) out float o_Colour;\nin highp vec2 vdspv_fsin1;\nin highp vec2 vdspv_fsin2;\nin highp vec2 vdspv_fsin0;\n\nhighp float dstToLine(highp vec2 start, highp vec2 end, highp vec2 pixelPos)\n{\n    highp vec2 dir = end - start;\n    highp float lineLengthSquared = (dir.x * dir.x) \u002B (dir.y * dir.y);\n    if (lineLengthSquared \u003C 9.9999999747524270787835121154785e-07)\n    {\n        return distance(pixelPos, start);\n    }\n    highp vec2 dir2 = pixelPos - start;\n    highp float t = clamp(dot(dir2, dir), 0.0, lineLengthSquared) / lineLengthSquared;\n    return distance(pixelPos, start \u002B (dir * t));\n}\n\nvoid main()\n{\n    highp vec2 param = vdspv_fsin1;\n    highp vec2 param_1 = vdspv_fsin2;\n    highp vec2 param_2 = vdspv_fsin0;\n    o_Colour = clamp(1.0 - (dstToLine(param, param_1, param_2) / _84.radius), 0.0, 1.0);\n}\n\n",
+    "layout": {
+      "VertexElements": [
+        {
+          "Name": "m_Position",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_StartPos",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_EndPos",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        }
+      ],
+      "ResourceLayouts": [
+        {
+          "Elements": [
+            {
+              "Name": "g_GlobalUniforms",
+              "Kind": 0,
+              "Stages": 17,
+              "Options": 0
+            }
+          ]
+        },
+        {
+          "Elements": [
+            {
+              "Name": "m_PathParameters",
+              "Kind": 0,
+              "Stages": 16,
+              "Options": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "path-composite": {
+    "vertex": "#version 300 es\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    mat4 g_ProjMatrix;\n    mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    float g_CornerRadius;\n    float g_CornerExponent;\n    vec4 g_MaskingRect;\n    float g_BorderThickness;\n    mediump mat4 g_BorderColour;\n    mediump float g_MaskingBlendRange;\n    mediump float g_AlphaExponent;\n    vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _21;\n\nlayout(location = 0) in vec2 m_Position;\nout vec2 vdspv_fsin0;\nout mediump vec4 vdspv_fsin1;\nlayout(location = 1) in mediump vec4 m_Colour;\nout vec2 vdspv_fsin2;\nlayout(location = 2) in vec2 m_TexCoord;\nout vec4 vdspv_fsin3;\nlayout(location = 3) in vec4 m_TexRect;\nout mediump vec2 vdspv_fsin4;\nlayout(location = 4) in mediump vec2 m_BlendRange;\nlayout(location = 5) in float m_BackbufferDrawDepth;\n\nvoid osu_vertex_main()\n{\n    vec3 maskingPos = _21.g_ToMaskingSpace * vec3(m_Position, 1.0);\n    vdspv_fsin0 = maskingPos.xy / vec2(maskingPos.z);\n    vdspv_fsin1 = m_Colour;\n    vdspv_fsin2 = m_TexCoord;\n    vdspv_fsin3 = m_TexRect;\n    vdspv_fsin4 = m_BlendRange;\n    gl_Position = _21.g_ProjMatrix * vec4(m_Position, 1.0, 1.0);\n    if (_21.g_BackbufferDraw != 0u)\n    {\n        gl_Position.z = m_BackbufferDrawDepth;\n    }\n}\n\nvoid main()\n{\n    osu_vertex_main();\n    if (_21.g_IsDepthRangeZeroToOne != 0u)\n    {\n        gl_Position.z = (gl_Position.z / 2.0) \u002B 0.5;\n    }\n    bool _106 = !(_21.g_BackbufferDraw != 0u);\n    bool _114;\n    if (_106)\n    {\n        _114 = !(_21.g_IsUvOriginTopLeft != 0u);\n    }\n    else\n    {\n        _114 = _106;\n    }\n    bool requiresFramebufferInvert = _114;\n    if ((_21.g_IsClipSpaceYInverted != 0u) || requiresFramebufferInvert)\n    {\n        gl_Position.y = -gl_Position.y;\n    }\n}\n\n",
+    "fragment": "#version 300 es\nprecision mediump float;\nprecision highp int;\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    highp mat4 g_ProjMatrix;\n    highp mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    highp float g_CornerRadius;\n    highp float g_CornerExponent;\n    highp vec4 g_MaskingRect;\n    highp float g_BorderThickness;\n    mat4 g_BorderColour;\n    float g_MaskingBlendRange;\n    float g_AlphaExponent;\n    highp vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    highp float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _94;\n\nlayout(std140) uniform m_PathTextureParameters\n{\n    highp vec4 TexRect1;\n} _517;\n\nuniform mediump sampler2D m_Texture;\nuniform mediump sampler2D m_Texture1;\n\nin highp vec2 vdspv_fsin0;\nin vec4 vdspv_fsin3;\nin vec2 vdspv_fsin4;\nin vec4 vdspv_fsin1;\nin vec2 vdspv_fsin2;\nlayout(location = 0) out highp vec4 o_Colour;\n\nhighp float distanceFromRoundedRect(highp vec2 offset, highp float radius)\n{\n    highp vec2 maskingPosition = vdspv_fsin0 \u002B offset;\n    highp vec2 topLeftOffset = _94.g_MaskingRect.xy - maskingPosition;\n    highp vec2 bottomRightOffset = maskingPosition - _94.g_MaskingRect.zw;\n    highp vec2 distanceFromShrunkRect = max(bottomRightOffset \u002B vec2(radius), topLeftOffset \u002B vec2(radius));\n    highp float maxDist = max(distanceFromShrunkRect.x, distanceFromShrunkRect.y);\n    if (maxDist \u003C= 0.0)\n    {\n        return maxDist;\n    }\n    else\n    {\n        distanceFromShrunkRect = max(vec2(0.0), distanceFromShrunkRect);\n        return pow(pow(distanceFromShrunkRect.x, _94.g_CornerExponent) \u002B pow(distanceFromShrunkRect.y, _94.g_CornerExponent), 1.0 / _94.g_CornerExponent);\n    }\n}\n\nhighp float distanceFromDrawingRect(vec2 texCoord)\n{\n    highp vec2 topLeftOffset = vdspv_fsin3.xy - texCoord;\n    highp float _167;\n    if (vdspv_fsin4.x \u003E 0.0)\n    {\n        _167 = topLeftOffset.x / vdspv_fsin4.x;\n    }\n    else\n    {\n        _167 = 0.0;\n    }\n    highp float _180;\n    if (vdspv_fsin4.y \u003E 0.0)\n    {\n        _180 = topLeftOffset.y / vdspv_fsin4.y;\n    }\n    else\n    {\n        _180 = 0.0;\n    }\n    topLeftOffset = vec2(_167, _180);\n    highp vec2 bottomRightOffset = texCoord - vdspv_fsin3.zw;\n    highp float _199;\n    if (vdspv_fsin4.x \u003E 0.0)\n    {\n        _199 = bottomRightOffset.x / vdspv_fsin4.x;\n    }\n    else\n    {\n        _199 = 0.0;\n    }\n    highp float _212;\n    if (vdspv_fsin4.y \u003E 0.0)\n    {\n        _212 = bottomRightOffset.y / vdspv_fsin4.y;\n    }\n    else\n    {\n        _212 = 0.0;\n    }\n    bottomRightOffset = vec2(_199, _212);\n    highp vec2 xyDistance = max(topLeftOffset, bottomRightOffset);\n    return max(xyDistance.x, xyDistance.y);\n}\n\nvec4 getBorderColour()\n{\n    highp vec2 relativeTexCoord = vdspv_fsin0 / (_94.g_MaskingRect.zw - _94.g_MaskingRect.xy);\n    vec4 top = mix(_94.g_BorderColour[0], _94.g_BorderColour[2], vec4(relativeTexCoord.x));\n    vec4 bottom = mix(_94.g_BorderColour[1], _94.g_BorderColour[3], vec4(relativeTexCoord.x));\n    vec4 _273 = mix(top, bottom, vec4(relativeTexCoord.y));\n    return _273;\n}\n\nvec4 blend(vec4 src, vec4 dst)\n{\n    float finalAlpha = src.w \u002B (dst.w * (1.0 - src.w));\n    if (finalAlpha == 0.0)\n    {\n        return vec4(0.0);\n    }\n    return vec4(((src.xyz * src.w) \u002B ((dst.xyz * dst.w) * (1.0 - src.w))) / vec3(finalAlpha), finalAlpha);\n}\n\nvec4 getRoundedColor(vec4 texel, vec2 texCoord)\n{\n    bool _282 = !(_94.g_IsMasking != 0u);\n    bool _289;\n    if (_282)\n    {\n        _289 = all(equal(vdspv_fsin4, vec2(0.0)));\n    }\n    else\n    {\n        _289 = _282;\n    }\n    if (_289)\n    {\n        return vdspv_fsin1 * texel;\n    }\n    highp vec2 param = vec2(0.0);\n    highp float param_1 = _94.g_CornerRadius;\n    highp float dist = distanceFromRoundedRect(param, param_1);\n    float alphaFactor = 1.0;\n    if (_94.g_DiscardInner != 0u)\n    {\n        bool _317 = all(equal(_94.g_EdgeOffset, vec2(0.0)));\n        bool _326;\n        if (_317)\n        {\n            _326 = _94.g_InnerCornerRadius == _94.g_CornerRadius;\n        }\n        else\n        {\n            _326 = _317;\n        }\n        highp float _327;\n        if (_326)\n        {\n            _327 = dist;\n        }\n        else\n        {\n            highp vec2 param_2 = _94.g_EdgeOffset;\n            highp float param_3 = _94.g_InnerCornerRadius;\n            _327 = distanceFromRoundedRect(param_2, param_3);\n        }\n        highp float innerDist = _327;\n        highp float innerBlendFactor = ((_94.g_InnerCornerRadius - _94.g_MaskingBlendRange) - innerDist) / vdspv_fsin4.x;\n        if (innerBlendFactor \u003E 1.0)\n        {\n            return vec4(0.0);\n        }\n        alphaFactor = pow(min(1.0 - innerBlendFactor, 1.0), 1.0 / _94.g_AlphaExponent);\n    }\n    dist /= _94.g_MaskingBlendRange;\n    highp float _373;\n    if (_94.g_CornerRadius \u003C= 0.0)\n    {\n        _373 = _94.g_MaskingBlendRange;\n    }\n    else\n    {\n        _373 = max(0.0, _94.g_MaskingBlendRange - _94.g_CornerRadius);\n    }\n    highp float radiusCorrection = _373;\n    highp float fadeStart = (_94.g_CornerRadius \u002B radiusCorrection) / _94.g_MaskingBlendRange;\n    alphaFactor *= min(fadeStart - dist, 1.0);\n    bool _402 = vdspv_fsin4.x \u003E 0.0;\n    bool _409;\n    if (!_402)\n    {\n        _409 = vdspv_fsin4.y \u003E 0.0;\n    }\n    else\n    {\n        _409 = _402;\n    }\n    if (_409)\n    {\n        vec2 param_4 = texCoord;\n        alphaFactor *= clamp(1.0 - distanceFromDrawingRect(param_4), 0.0, 1.0);\n    }\n    if (alphaFactor \u003C= 0.0)\n    {\n        return vec4(0.0);\n    }\n    alphaFactor = pow(alphaFactor, _94.g_AlphaExponent);\n    highp float borderStart = (1.0 \u002B fadeStart) - _94.g_BorderThickness;\n    float colourWeight = min(borderStart - dist, 1.0);\n    vec4 contentColour = vdspv_fsin1 * texel;\n    if (colourWeight == 1.0)\n    {\n        return vec4(contentColour.xyz, contentColour.w * alphaFactor);\n    }\n    vec4 borderColour = getBorderColour();\n    if (colourWeight \u003C= 0.0)\n    {\n        return vec4(borderColour.xyz, borderColour.w * alphaFactor);\n    }\n    contentColour.w *= alphaFactor;\n    borderColour.w *= (1.0 - colourWeight);\n    vec4 param_5 = borderColour;\n    vec4 param_6 = contentColour;\n    return blend(param_5, param_6);\n}\n\nvoid main()\n{\n    float dstFromEdge = texture(m_Texture, vdspv_fsin2).x;\n    vec4 pathCol = texture(m_Texture1, _517.TexRect1.xy \u002B (vec2(dstFromEdge, 0.0) * _517.TexRect1.zw), -0.89999997615814208984375);\n    vec4 param = vec4(pathCol.xyz, pathCol.w * float(dstFromEdge \u003E 0.0));\n    vec2 param_1 = vdspv_fsin2;\n    o_Colour = getRoundedColor(param, param_1);\n}\n\n",
+    "layout": {
+      "VertexElements": [
+        {
+          "Name": "m_Position",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_Colour",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexCoord",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexRect",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_BlendRange",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_BackbufferDrawDepth",
+          "Semantic": 2,
+          "Format": 0,
+          "Offset": 0
+        }
+      ],
+      "ResourceLayouts": [
+        {
+          "Elements": [
+            {
+              "Name": "g_GlobalUniforms",
+              "Kind": 0,
+              "Stages": 17,
+              "Options": 0
+            }
+          ]
+        },
+        {
+          "Elements": [
+            {
+              "Name": "m_Texture",
+              "Kind": 3,
+              "Stages": 16,
+              "Options": 0
+            },
+            {
+              "Name": "m_Sampler",
+              "Kind": 5,
+              "Stages": 16,
+              "Options": 0
+            }
+          ]
+        },
+        {
+          "Elements": [
+            {
+              "Name": "m_Texture1",
+              "Kind": 3,
+              "Stages": 16,
+              "Options": 0
+            },
+            {
+              "Name": "m_Sampler1",
+              "Kind": 5,
+              "Stages": 16,
+              "Options": 0
+            }
+          ]
+        },
+        {
+          "Elements": [
+            {
+              "Name": "m_PathTextureParameters",
+              "Kind": 0,
+              "Stages": 16,
+              "Options": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "circular-progress": {
+    "vertex": "#version 300 es\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    mat4 g_ProjMatrix;\n    mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    float g_CornerRadius;\n    float g_CornerExponent;\n    vec4 g_MaskingRect;\n    float g_BorderThickness;\n    mediump mat4 g_BorderColour;\n    mediump float g_MaskingBlendRange;\n    mediump float g_AlphaExponent;\n    vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _21;\n\nlayout(location = 0) in vec2 m_Position;\nout vec2 vdspv_fsin0;\nout mediump vec4 vdspv_fsin1;\nlayout(location = 1) in mediump vec4 m_Colour;\nout vec2 vdspv_fsin2;\nlayout(location = 2) in vec2 m_TexCoord;\nout vec4 vdspv_fsin3;\nlayout(location = 3) in vec4 m_TexRect;\nout mediump vec2 vdspv_fsin4;\nlayout(location = 4) in mediump vec2 m_BlendRange;\nlayout(location = 5) in float m_BackbufferDrawDepth;\n\nvoid osu_vertex_main()\n{\n    vec3 maskingPos = _21.g_ToMaskingSpace * vec3(m_Position, 1.0);\n    vdspv_fsin0 = maskingPos.xy / vec2(maskingPos.z);\n    vdspv_fsin1 = m_Colour;\n    vdspv_fsin2 = m_TexCoord;\n    vdspv_fsin3 = m_TexRect;\n    vdspv_fsin4 = m_BlendRange;\n    gl_Position = _21.g_ProjMatrix * vec4(m_Position, 1.0, 1.0);\n    if (_21.g_BackbufferDraw != 0u)\n    {\n        gl_Position.z = m_BackbufferDrawDepth;\n    }\n}\n\nvoid main()\n{\n    osu_vertex_main();\n    if (_21.g_IsDepthRangeZeroToOne != 0u)\n    {\n        gl_Position.z = (gl_Position.z / 2.0) \u002B 0.5;\n    }\n    bool _106 = !(_21.g_BackbufferDraw != 0u);\n    bool _114;\n    if (_106)\n    {\n        _114 = !(_21.g_IsUvOriginTopLeft != 0u);\n    }\n    else\n    {\n        _114 = _106;\n    }\n    bool requiresFramebufferInvert = _114;\n    if ((_21.g_IsClipSpaceYInverted != 0u) || requiresFramebufferInvert)\n    {\n        gl_Position.y = -gl_Position.y;\n    }\n}\n\n",
+    "fragment": "#version 300 es\nprecision mediump float;\nprecision highp int;\n\nlayout(std140) uniform g_GlobalUniforms\n{\n    uint g_BackbufferDraw;\n    uint g_IsDepthRangeZeroToOne;\n    uint g_IsClipSpaceYInverted;\n    uint g_IsUvOriginTopLeft;\n    highp mat4 g_ProjMatrix;\n    highp mat3 g_ToMaskingSpace;\n    uint g_IsMasking;\n    highp float g_CornerRadius;\n    highp float g_CornerExponent;\n    highp vec4 g_MaskingRect;\n    highp float g_BorderThickness;\n    mat4 g_BorderColour;\n    float g_MaskingBlendRange;\n    float g_AlphaExponent;\n    highp vec2 g_EdgeOffset;\n    uint g_DiscardInner;\n    highp float g_InnerCornerRadius;\n    int g_WrapModeS;\n    int g_WrapModeT;\n} _141;\n\nlayout(std140) uniform m_CircularProgressParameters\n{\n    float innerRadius;\n    float progress;\n    highp float texelSize;\n    uint roundedCaps;\n} _902;\n\nuniform mediump sampler2D m_Texture;\n\nin highp vec2 vdspv_fsin0;\nin highp vec4 vdspv_fsin3;\nin vec2 vdspv_fsin4;\nin vec4 vdspv_fsin1;\nin highp vec2 vdspv_fsin2;\nlayout(location = 0) out highp vec4 o_Colour;\n\nhighp float wrap(highp float coord, int mode, highp float rangeMin, highp float rangeMax)\n{\n    if (mode == 1)\n    {\n        return clamp(coord, rangeMin, rangeMax);\n    }\n    else\n    {\n        if (mode == 3)\n        {\n            return mod(coord - rangeMin, rangeMax - rangeMin) \u002B rangeMin;\n        }\n    }\n    return coord;\n}\n\nhighp vec2 wrap(highp vec2 texCoord, highp vec4 texRect)\n{\n    highp float param = texCoord.x;\n    int param_1 = _141.g_WrapModeS;\n    highp float param_2 = texRect.x;\n    highp float param_3 = texRect.z;\n    highp float param_4 = texCoord.y;\n    int param_5 = _141.g_WrapModeT;\n    highp float param_6 = texRect.y;\n    highp float param_7 = texRect.w;\n    return vec2(wrap(param, param_1, param_2, param_3), wrap(param_4, param_5, param_6, param_7));\n}\n\nhighp vec4 wrappedSampler(highp vec2 wrappedCoord, highp vec4 texRect, highp float lodBias, highp sampler2D SPIRV_Cross_CombinedwrapTexturewrapSampler)\n{\n    bool _603 = _141.g_WrapModeS == 2;\n    bool _620;\n    if (_603)\n    {\n        bool _610 = wrappedCoord.x \u003C texRect.x;\n        bool _619;\n        if (!_610)\n        {\n            _619 = wrappedCoord.x \u003E texRect.z;\n        }\n        else\n        {\n            _619 = _610;\n        }\n        _620 = _619;\n    }\n    else\n    {\n        _620 = _603;\n    }\n    bool _644;\n    if (!_620)\n    {\n        bool _626 = _141.g_WrapModeT == 2;\n        bool _643;\n        if (_626)\n        {\n            bool _633 = wrappedCoord.y \u003C texRect.y;\n            bool _642;\n            if (!_633)\n            {\n                _642 = wrappedCoord.y \u003E texRect.w;\n            }\n            else\n            {\n                _642 = _633;\n            }\n            _643 = _642;\n        }\n        else\n        {\n            _643 = _626;\n        }\n        _644 = _643;\n    }\n    else\n    {\n        _644 = _620;\n    }\n    if (_644)\n    {\n        return vec4(0.0);\n    }\n    return texture(SPIRV_Cross_CombinedwrapTexturewrapSampler, wrappedCoord, lodBias);\n}\n\nhighp float distanceFromRoundedRect(highp vec2 offset, highp float radius)\n{\n    highp vec2 maskingPosition = vdspv_fsin0 \u002B offset;\n    highp vec2 topLeftOffset = _141.g_MaskingRect.xy - maskingPosition;\n    highp vec2 bottomRightOffset = maskingPosition - _141.g_MaskingRect.zw;\n    highp vec2 distanceFromShrunkRect = max(bottomRightOffset \u002B vec2(radius), topLeftOffset \u002B vec2(radius));\n    highp float maxDist = max(distanceFromShrunkRect.x, distanceFromShrunkRect.y);\n    if (maxDist \u003C= 0.0)\n    {\n        return maxDist;\n    }\n    else\n    {\n        distanceFromShrunkRect = max(vec2(0.0), distanceFromShrunkRect);\n        return pow(pow(distanceFromShrunkRect.x, _141.g_CornerExponent) \u002B pow(distanceFromShrunkRect.y, _141.g_CornerExponent), 1.0 / _141.g_CornerExponent);\n    }\n}\n\nhighp float distanceFromDrawingRect(vec2 texCoord)\n{\n    highp vec2 topLeftOffset = vdspv_fsin3.xy - texCoord;\n    highp float _214;\n    if (vdspv_fsin4.x \u003E 0.0)\n    {\n        _214 = topLeftOffset.x / vdspv_fsin4.x;\n    }\n    else\n    {\n        _214 = 0.0;\n    }\n    highp float _227;\n    if (vdspv_fsin4.y \u003E 0.0)\n    {\n        _227 = topLeftOffset.y / vdspv_fsin4.y;\n    }\n    else\n    {\n        _227 = 0.0;\n    }\n    topLeftOffset = vec2(_214, _227);\n    highp vec2 bottomRightOffset = texCoord - vdspv_fsin3.zw;\n    highp float _246;\n    if (vdspv_fsin4.x \u003E 0.0)\n    {\n        _246 = bottomRightOffset.x / vdspv_fsin4.x;\n    }\n    else\n    {\n        _246 = 0.0;\n    }\n    highp float _259;\n    if (vdspv_fsin4.y \u003E 0.0)\n    {\n        _259 = bottomRightOffset.y / vdspv_fsin4.y;\n    }\n    else\n    {\n        _259 = 0.0;\n    }\n    bottomRightOffset = vec2(_246, _259);\n    highp vec2 xyDistance = max(topLeftOffset, bottomRightOffset);\n    return max(xyDistance.x, xyDistance.y);\n}\n\nvec4 getBorderColour()\n{\n    highp vec2 relativeTexCoord = vdspv_fsin0 / (_141.g_MaskingRect.zw - _141.g_MaskingRect.xy);\n    vec4 top = mix(_141.g_BorderColour[0], _141.g_BorderColour[2], vec4(relativeTexCoord.x));\n    vec4 bottom = mix(_141.g_BorderColour[1], _141.g_BorderColour[3], vec4(relativeTexCoord.x));\n    vec4 _320 = mix(top, bottom, vec4(relativeTexCoord.y));\n    return _320;\n}\n\nvec4 blend(vec4 src, vec4 dst)\n{\n    float finalAlpha = src.w \u002B (dst.w * (1.0 - src.w));\n    if (finalAlpha == 0.0)\n    {\n        return vec4(0.0);\n    }\n    return vec4(((src.xyz * src.w) \u002B ((dst.xyz * dst.w) * (1.0 - src.w))) / vec3(finalAlpha), finalAlpha);\n}\n\nvec4 getRoundedColor(vec4 texel, vec2 texCoord)\n{\n    bool _329 = !(_141.g_IsMasking != 0u);\n    bool _336;\n    if (_329)\n    {\n        _336 = all(equal(vdspv_fsin4, vec2(0.0)));\n    }\n    else\n    {\n        _336 = _329;\n    }\n    if (_336)\n    {\n        return vdspv_fsin1 * texel;\n    }\n    highp vec2 param = vec2(0.0);\n    highp float param_1 = _141.g_CornerRadius;\n    highp float dist = distanceFromRoundedRect(param, param_1);\n    float alphaFactor = 1.0;\n    if (_141.g_DiscardInner != 0u)\n    {\n        bool _364 = all(equal(_141.g_EdgeOffset, vec2(0.0)));\n        bool _373;\n        if (_364)\n        {\n            _373 = _141.g_InnerCornerRadius == _141.g_CornerRadius;\n        }\n        else\n        {\n            _373 = _364;\n        }\n        highp float _374;\n        if (_373)\n        {\n            _374 = dist;\n        }\n        else\n        {\n            highp vec2 param_2 = _141.g_EdgeOffset;\n            highp float param_3 = _141.g_InnerCornerRadius;\n            _374 = distanceFromRoundedRect(param_2, param_3);\n        }\n        highp float innerDist = _374;\n        highp float innerBlendFactor = ((_141.g_InnerCornerRadius - _141.g_MaskingBlendRange) - innerDist) / vdspv_fsin4.x;\n        if (innerBlendFactor \u003E 1.0)\n        {\n            return vec4(0.0);\n        }\n        alphaFactor = pow(min(1.0 - innerBlendFactor, 1.0), 1.0 / _141.g_AlphaExponent);\n    }\n    dist /= _141.g_MaskingBlendRange;\n    highp float _420;\n    if (_141.g_CornerRadius \u003C= 0.0)\n    {\n        _420 = _141.g_MaskingBlendRange;\n    }\n    else\n    {\n        _420 = max(0.0, _141.g_MaskingBlendRange - _141.g_CornerRadius);\n    }\n    highp float radiusCorrection = _420;\n    highp float fadeStart = (_141.g_CornerRadius \u002B radiusCorrection) / _141.g_MaskingBlendRange;\n    alphaFactor *= min(fadeStart - dist, 1.0);\n    bool _449 = vdspv_fsin4.x \u003E 0.0;\n    bool _456;\n    if (!_449)\n    {\n        _456 = vdspv_fsin4.y \u003E 0.0;\n    }\n    else\n    {\n        _456 = _449;\n    }\n    if (_456)\n    {\n        vec2 param_4 = texCoord;\n        alphaFactor *= clamp(1.0 - distanceFromDrawingRect(param_4), 0.0, 1.0);\n    }\n    if (alphaFactor \u003C= 0.0)\n    {\n        return vec4(0.0);\n    }\n    alphaFactor = pow(alphaFactor, _141.g_AlphaExponent);\n    highp float borderStart = (1.0 \u002B fadeStart) - _141.g_BorderThickness;\n    float colourWeight = min(borderStart - dist, 1.0);\n    vec4 contentColour = vdspv_fsin1 * texel;\n    if (colourWeight == 1.0)\n    {\n        return vec4(contentColour.xyz, contentColour.w * alphaFactor);\n    }\n    vec4 borderColour = getBorderColour();\n    if (colourWeight \u003C= 0.0)\n    {\n        return vec4(borderColour.xyz, borderColour.w * alphaFactor);\n    }\n    contentColour.w *= alphaFactor;\n    borderColour.w *= (1.0 - colourWeight);\n    vec4 param_5 = borderColour;\n    vec4 param_6 = contentColour;\n    return blend(param_5, param_6);\n}\n\nhighp float dstToLine(highp vec2 start, highp vec2 end, highp vec2 pixelPos)\n{\n    highp vec2 dir = end - start;\n    highp float lineLengthSquared = (dir.x * dir.x) \u002B (dir.y * dir.y);\n    if (lineLengthSquared \u003C 9.9999999747524270787835121154785e-07)\n    {\n        return distance(pixelPos, start);\n    }\n    highp vec2 dir2 = pixelPos - start;\n    highp float t = clamp(dot(dir2, dir), 0.0, lineLengthSquared) / lineLengthSquared;\n    return distance(pixelPos, start \u002B (dir * t));\n}\n\nhighp float distanceToProgress(highp vec2 pixelPos, float progress, float innerRadius, bool roundedCaps, highp float texelSize)\n{\n    float pixelAngle = atan(0.5 - pixelPos.y, 0.5 - pixelPos.x) - 1.57079637050628662109375;\n    if (pixelAngle \u003C 0.0)\n    {\n        pixelAngle \u002B= 6.283185482025146484375;\n    }\n    float progressAngle = 6.283185482025146484375 * progress;\n    float pathRadius = 0.25 * innerRadius;\n    highp float halfTexel = texelSize * 0.5;\n    if ((progress \u003E= 1.0) || (pixelAngle \u003C progressAngle))\n    {\n        return (abs(distance(pixelPos, vec2(0.5)) - ((0.5 - pathRadius) - halfTexel)) - pathRadius) \u002B halfTexel;\n    }\n    highp vec2 cs = vec2(cos(progressAngle - 1.57079637050628662109375), sin(progressAngle - 1.57079637050628662109375));\n    if (roundedCaps)\n    {\n        highp vec2 arcStart = vec2(0.5, pathRadius \u002B halfTexel);\n        highp vec2 arcEnd = vec2(0.5) \u002B (cs * vec2((0.5 - pathRadius) - halfTexel));\n        return (min(distance(pixelPos, arcStart), distance(pixelPos, arcEnd)) \u002B halfTexel) - pathRadius;\n    }\n    highp vec2 param = vec2(0.5, texelSize);\n    highp vec2 param_1 = vec2(0.5, 2.0 * pathRadius);\n    highp vec2 param_2 = pixelPos;\n    highp float dstToIdleEdge = dstToLine(param, param_1, param_2);\n    highp vec2 rotatingEdgeTop = vec2(0.5) \u002B (cs * vec2(0.5 - texelSize));\n    highp vec2 rotatingEdgeBottom = vec2(0.5) \u002B (cs * vec2(0.5 - (2.0 * pathRadius)));\n    highp vec2 param_3 = rotatingEdgeTop;\n    highp vec2 param_4 = rotatingEdgeBottom;\n    highp vec2 param_5 = pixelPos;\n    highp float dstToRotatingEdge = dstToLine(param_3, param_4, param_5);\n    return min(dstToIdleEdge, dstToRotatingEdge);\n}\n\nfloat progressAlphaAt(highp vec2 pixelPos, float progress, inout float innerRadius, bool roundedCaps, highp float texelSize)\n{\n    float subAAMultiplier = 1.0;\n    subAAMultiplier = clamp(innerRadius / (texelSize * 2.0), 0.100000001490116119384765625, 1.0);\n    innerRadius = max(innerRadius, texelSize * 2.0);\n    highp vec2 param = pixelPos;\n    float param_1 = progress;\n    float param_2 = innerRadius;\n    bool param_3 = roundedCaps;\n    highp float param_4 = texelSize;\n    float _856 = smoothstep(texelSize, 0.0, distanceToProgress(param, param_1, param_2, param_3, param_4)) * subAAMultiplier;\n    return _856;\n}\n\nvoid main()\n{\n    highp vec2 resolution = vdspv_fsin3.zw - vdspv_fsin3.xy;\n    highp vec2 pixelPos = (vdspv_fsin2 - vdspv_fsin3.xy) / resolution;\n    highp vec2 param = vdspv_fsin2;\n    highp vec4 param_1 = vdspv_fsin3;\n    highp vec2 wrappedCoord = wrap(param, param_1);\n    highp vec2 param_2 = wrappedCoord;\n    highp vec4 param_3 = vdspv_fsin3;\n    highp float param_4 = -0.89999997615814208984375;\n    vec4 param_5 = wrappedSampler(param_2, param_3, param_4, m_Texture);\n    vec2 param_6 = wrappedCoord;\n    vec4 textureColour = getRoundedColor(param_5, param_6);\n    highp vec2 param_7 = pixelPos;\n    float param_8 = _902.progress;\n    float param_9 = _902.innerRadius;\n    bool param_10 = _902.roundedCaps != 0u;\n    highp float param_11 = _902.texelSize;\n    float _918 = progressAlphaAt(param_7, param_8, param_9, param_10, param_11);\n    o_Colour = vec4(textureColour.xyz, textureColour.w * _918);\n}\n\n",
+    "layout": {
+      "VertexElements": [
+        {
+          "Name": "m_Position",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_Colour",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexCoord",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_TexRect",
+          "Semantic": 2,
+          "Format": 3,
+          "Offset": 0
+        },
+        {
+          "Name": "m_BlendRange",
+          "Semantic": 2,
+          "Format": 1,
+          "Offset": 0
+        },
+        {
+          "Name": "m_BackbufferDrawDepth",
+          "Semantic": 2,
+          "Format": 0,
+          "Offset": 0
+        }
+      ],
+      "ResourceLayouts": [
+        {
+          "Elements": [
+            {
+              "Name": "g_GlobalUniforms",
+              "Kind": 0,
+              "Stages": 17,
+              "Options": 0
+            }
+          ]
+        },
+        {
+          "Elements": [
+            {
+              "Name": "m_CircularProgressParameters",
+              "Kind": 0,
+              "Stages": 16,
+              "Options": 0
+            }
+          ]
+        },
+        {
+          "Elements": [
+            {
+              "Name": "m_Texture",
+              "Kind": 3,
+              "Stages": 16,
+              "Options": 0
+            },
+            {
+              "Name": "m_Sampler",
+              "Kind": 5,
+              "Stages": 16,
+              "Options": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
